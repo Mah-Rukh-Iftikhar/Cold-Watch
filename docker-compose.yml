@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: coldwatch-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: coldwatch_db
+      POSTGRES_USER: coldwatch
+      POSTGRES_PASSWORD: coldwatch_dev_pw
+    volumes:
+      - coldwatch_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coldwatch -d coldwatch_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  coldwatch_pgdata:

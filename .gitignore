@@ -1,0 +1,57 @@
+# ==========================================
+# .NET / Visual Studio / Rider
+# ==========================================
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+TestResults/
+[Bb]uild/
+[Ll]og/
+[Ll]ogs/
+
+# Local secrets & overrides
+appsettings.*.Local.json
+appsettings.Local.json
+secrets.json
+
+# ==========================================
+# Frontend (Node / Vite / React / Angular)
+# ==========================================
+node_modules/
+dist/
+.angular/
+.vite/
+.cache/
+.env
+.env.local
+.env.*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==========================================
+# Certificates & Private Keys
+# ==========================================
+*.pfx
+*.key
+*.pem
+
+# ==========================================
+# Editors & OS
+# ==========================================
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
+
+Suleman_Pre_Kickoff_Foundation_Checklist.md
+Team_5_Member_Work_Division.md
