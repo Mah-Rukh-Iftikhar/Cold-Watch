@@ -1,4 +1,4 @@
-# ColdWatch Frontend
+git status# ColdWatch Frontend
 
 Initialize the web application (React + Vite or Angular) in this directory.
 

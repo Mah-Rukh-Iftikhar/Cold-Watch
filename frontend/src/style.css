@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* ink #0d2229, teal #2e5964, mint #a9d3d1, cream #ece3d1 */
+body { @apply bg-[#10272f] text-[#ece3d1] antialiased; font-family: Inter, system-ui, sans-serif; }
+h1, h2, h3, .logo, .card b { font-family: Outfit, system-ui, sans-serif; }
+h1 { @apply text-4xl font-bold mb-2; } h2 { @apply text-xl font-semibold mt-6 mb-2; } h3 { @apply font-semibold; }
+small { @apply block text-xs font-semibold tracking-widest opacity-70; }
+.logo { @apply flex items-center gap-2 text-2xl font-bold; } .logo span { @apply grid place-items-center h-9 w-9 rounded-xl bg-[#a9d3d1] text-[#0d2229]; }
+nav { @apply flex flex-wrap md:flex-col gap-2 p-4 md:w-64 shrink-0 bg-[#0a1b21]; }
+nav small { @apply mt-4 px-3 w-full; }
+nav a { @apply rounded-xl px-3 py-2.5 text-sm hover:bg-white/10; } nav a.active { @apply bg-[#a9d3d1] text-[#0d2229] font-semibold; }
+.who { @apply md:mt-auto rounded-xl bg-white/5 p-3; } .who b { @apply block text-sm; }
+main { @apply flex-1 min-w-0 p-5 md:p-8; }
+.crumb { @apply flex justify-between text-sm mb-4 opacity-80; } .pill { @apply rounded-full bg-[#2e5964] px-3 py-1 text-xs font-semibold; }
+.hero { @apply flex items-center justify-between gap-4 rounded-2xl bg-[#2e5964] p-6 md:p-8 mb-4; } .hero > span { @apply text-6xl; }
+.empty { @apply rounded-2xl bg-[#ece3d1] text-[#0d2229] p-6; }
+button { @apply rounded-full px-4 py-2 m-1 font-semibold bg-[#a9d3d1] text-[#0d2229] hover:bg-[#c5e4e2] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f1d9a7]; }
+input, select { @apply rounded-xl border border-[#b9ad95] bg-[#f7f1e4] text-[#0d2229] px-3 py-2 m-1; }
+table { @apply w-full rounded-2xl overflow-hidden bg-[#ece3d1] text-[#0d2229]; } th, td { @apply text-left p-3 border-b border-[#d3c7ac]; } th { @apply bg-[#cfe0da] text-xs uppercase; }
+.scroll { @apply overflow-x-auto; }
+.cards { @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4; }
+.card { @apply flex flex-col rounded-2xl bg-[#ece3d1] text-[#0d2229] p-4; } .card b { @apply text-3xl; }
+.banner { @apply rounded-xl bg-[#4a2630] text-[#ffd9d9] p-3 my-2; }
+.spinner { @apply h-8 w-8 m-4 rounded-full border-4 border-[#2e5964] border-t-[#a9d3d1] animate-spin; }
+.Warning { @apply text-[#8a5300] font-bold; }
+label { @apply block text-sm font-semibold; } dt { @apply font-semibold; } dd { @apply ml-4 mb-1; }
+.modal { @apply fixed inset-0 z-20 grid place-items-center overflow-auto bg-black/60; }
+.modal form { @apply w-11/12 max-w-sm rounded-2xl bg-[#ece3d1] text-[#0d2229] p-6; } .modal input, .modal select { @apply block w-full mx-0 mb-3; }
+aside { @apply fixed inset-y-0 right-0 z-10 w-full max-w-lg overflow-auto bg-[#ece3d1] text-[#0d2229] p-5 shadow-2xl; }
+.login { @apply min-h-screen grid md:grid-cols-[2fr_3fr] bg-[#ece3d1] text-[#0d2229]; }
+.signin { @apply flex flex-col justify-between gap-8 p-8 md:p-12; }
+.login .modal { @apply static block bg-transparent; } .login .modal form { @apply w-full p-0 bg-transparent; }
+.login .modal h2 { @apply text-4xl font-bold mt-2 mb-6; } .login .modal input { @apply py-3; }
+.login .modal button { @apply w-full mx-0 mt-3 py-3 bg-[#2e5964] text-white; }
+.login section { @apply flex flex-col justify-between gap-6 p-8 md:p-12 text-[#ece3d1] bg-gradient-to-br from-[#2e5964] to-[#0d2229]; }
+.login section svg { @apply w-full max-w-md self-center; } .login section h1 { @apply text-4xl md:text-5xl leading-tight max-w-xl mb-3; }
