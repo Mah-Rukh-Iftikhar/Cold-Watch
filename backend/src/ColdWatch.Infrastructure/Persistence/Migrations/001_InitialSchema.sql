@@ -34,8 +34,8 @@ CREATE TABLE user_scope (
   location_id INT REFERENCES location(id),
   region      TEXT,
   CHECK (location_id IS NOT NULL OR region IS NOT NULL)
-  CREATE INDEX ix_user_scope_user ON user_scope (user_id);
 );
+CREATE INDEX ix_user_scope_user ON user_scope (user_id);
 
 CREATE TABLE storage_room (
   id          INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -144,6 +144,7 @@ CREATE TABLE alert_rule (
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (code, version)
 );
+CREATE UNIQUE INDEX ux_alert_rule_active_code ON alert_rule (code) WHERE is_active = TRUE;
 
 CREATE TABLE alert (
   id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -169,6 +170,7 @@ CREATE TABLE alert (
 CREATE UNIQUE INDEX ux_alert_active ON alert (room_id, rule_id, source_type) WHERE state IN ('Open','Acknowledged');
 CREATE INDEX ix_alert_filter ON alert (state, severity, raised_at DESC);
 CREATE INDEX ix_alert_updated ON alert (updated_at);
+CREATE INDEX ix_alert_room_raised ON alert (room_id, raised_at DESC);
 
 CREATE TABLE alert_acknowledgement (
   id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -177,6 +179,7 @@ CREATE TABLE alert_acknowledgement (
   acknowledged_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   note            TEXT
 );
+CREATE INDEX ix_alert_ack_alert ON alert_acknowledgement (alert_id);
 
 -- Append-only alert history. Its id is the cursor for consumers that poll for changes.
 CREATE TABLE alert_event (

@@ -18,7 +18,7 @@ INSERT INTO location (name,latitude,longitude,provider_key,iana_timezone,region)
 
 INSERT INTO user_scope (user_id,location_id,region) VALUES
  ((SELECT id FROM app_user WHERE username='manager'),NULL,'Punjab'),
- ((SELECT id FROM app_user WHERE username='admin'),(SELECT id FROM location WHERE name='Lahore'),NULL);
+ ((SELECT id FROM app_user WHERE username='operator'),(SELECT id FROM location WHERE name='Lahore'),NULL);
 
 INSERT INTO storage_room (name,location_id,capacity,capacity_unit,status)
 SELECT v.n, l.id, v.c, 'kg', 'Operational'
