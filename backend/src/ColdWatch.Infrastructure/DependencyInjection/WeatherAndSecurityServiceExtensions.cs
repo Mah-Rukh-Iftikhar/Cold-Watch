@@ -1,3 +1,5 @@
+using ColdWatch.Application.Auth.Interfaces;
+using ColdWatch.Infrastructure.Auth;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,7 +11,8 @@ public static class WeatherAndSecurityServiceExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Yahya registers OpenMeteoClient, WeatherIngestionWorker & Auth services here.
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
+
         return services;
     }
 }
