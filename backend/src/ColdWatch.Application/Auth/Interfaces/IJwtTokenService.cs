@@ -1,10 +1,12 @@
+using ColdWatch.Domain.Enums;
+
 namespace ColdWatch.Application.Auth.Interfaces;
 
 public interface IJwtTokenService
 {
     string GenerateToken(
         int userId,
-        string role,
-        IEnumerable<int> locationIds,
-        IEnumerable<int> roomIds);
+        RoleType role,
+        IEnumerable<int>? locationIds = null,
+        IEnumerable<int>? roomIds = null);
 }

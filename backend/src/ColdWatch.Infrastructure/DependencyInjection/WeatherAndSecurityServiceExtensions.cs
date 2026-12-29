@@ -11,7 +11,7 @@ public static class WeatherAndSecurityServiceExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
         return services;
     }

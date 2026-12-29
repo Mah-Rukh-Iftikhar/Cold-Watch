@@ -15,8 +15,17 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: true);
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
-var secretKey = jwtSettings["SecretKey"]
-    ?? throw new InvalidOperationException("JWT SecretKey is missing.");
+var secretKey = jwtSettings["SecretKey"];
+if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
+    throw new InvalidOperationException("Jwt:SecretKey must be configured and at least 32 UTF-8 bytes long.");
+
+var issuer = jwtSettings["Issuer"];
+if (string.IsNullOrWhiteSpace(issuer))
+    throw new InvalidOperationException("Jwt:Issuer is not configured.");
+
+var audience = jwtSettings["Audience"];
+if (string.IsNullOrWhiteSpace(audience))
+    throw new InvalidOperationException("Jwt:Audience is not configured.");
 
 var key = Encoding.UTF8.GetBytes(secretKey);
 
@@ -27,10 +36,10 @@ builder.Services
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            ValidIssuer = jwtSettings["Issuer"],
+            ValidIssuer = issuer,
 
             ValidateAudience = true,
-            ValidAudience = jwtSettings["Audience"],
+            ValidAudience = audience,
 
             ValidateLifetime = true,
 
