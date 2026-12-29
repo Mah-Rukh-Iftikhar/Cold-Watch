@@ -19,6 +19,7 @@ CREATE TABLE location (
 
 CREATE TABLE app_user (
   id            INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  public_id     UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE,
   username      TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   role_id       SMALLINT NOT NULL REFERENCES role(id),
@@ -33,6 +34,7 @@ CREATE TABLE user_scope (
   location_id INT REFERENCES location(id),
   region      TEXT,
   CHECK (location_id IS NOT NULL OR region IS NOT NULL)
+  CREATE INDEX ix_user_scope_user ON user_scope (user_id);
 );
 
 CREATE TABLE storage_room (
@@ -121,7 +123,6 @@ CREATE TABLE weather_reading (
   kind            TEXT NOT NULL CHECK (kind IN ('Observation','Forecast')),
   UNIQUE (location_id, kind, applies_at, fetched_at)
 );
-CREATE INDEX ix_weather_reading_lookup ON weather_reading (location_id, kind, applies_at, fetched_at);
 
 -- Shape follows docs/Piece_6 (Metric, Operator, Severity, EvaluationSource, IsActive, audit timestamps).
 -- threshold_margin is measured from the ROOM's own limit (e.g. HEAT_W: ambient_max_c - 3), see the spec rule table.
