@@ -28,7 +28,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check if frontend app is initialized
         id: check
@@ -42,9 +42,9 @@ jobs:
 
       - name: Setup Node.js LTS
         if: steps.check.outputs.has_pkg == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install dependencies and build
         if: steps.check.outputs.has_pkg == 'true'

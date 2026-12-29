@@ -15,8 +15,8 @@ ColdWatch uses three separate, path filtered workflows inside `.github/workflows
 1. **`backend-ci.yml` (Backend CI)**
    * **Triggers when:** files under `backend/**` change on a push or pull request targeting `staging` or `main` (or when triggered manually).
    * **What it runs:**
-     1. Checks out the repository (`actions/checkout@v4`).
-     2. Installs the .NET 8 SDK (`actions/setup-dotnet@v4`) with NuGet caching enabled.
+     1. Checks out the repository (`actions/checkout@v7`).
+     2. Installs the .NET 8 SDK (`actions/setup-dotnet@v6`) with NuGet caching enabled.
      3. Runs `dotnet restore backend/ColdWatch.sln`.
      4. Runs `dotnet build backend/ColdWatch.sln --no-restore --configuration Release`.
      5. Runs `dotnet test backend/ColdWatch.sln --no-build --configuration Release`.
@@ -33,7 +33,7 @@ ColdWatch uses three separate, path filtered workflows inside `.github/workflows
    * **Triggers when:** files under `frontend/**` change.
    * **What it runs:**
      1. Checks whether `frontend/package.json` exists yet (so docs only edits in `frontend/` do not fail before the SPA is merged).
-     2. Installs Node.js 20 LTS, runs `npm ci` (clean reproducible install from `package-lock.json`) and runs `npm run build` to verify the Vite production bundle compiles with zero errors.
+     2. Installs Node.js 22 LTS, runs `npm ci` (clean reproducible install from `package-lock.json`) and runs `npm run build` to verify the Vite production bundle compiles with zero errors.
 
 ## 3. Professional Best Practices Built Into These Workflows
 
