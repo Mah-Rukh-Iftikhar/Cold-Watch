@@ -17,8 +17,8 @@ INSERT INTO location (name,latitude,longitude,provider_key,iana_timezone,region)
  ('Quetta',     30.17980,66.99750,'30.1798,66.9975','Asia/Karachi','Balochistan');
 
 INSERT INTO user_scope (user_id,location_id,region) VALUES
- (2,NULL,'Punjab'),
- (3,(SELECT id FROM location WHERE name='Lahore'),NULL);
+ ((SELECT id FROM app_user WHERE username='manager'),NULL,'Punjab'),
+ ((SELECT id FROM app_user WHERE username='admin'),(SELECT id FROM location WHERE name='Lahore'),NULL);
 
 INSERT INTO storage_room (name,location_id,capacity,capacity_unit,status)
 SELECT v.n, l.id, v.c, 'kg', 'Operational'
@@ -28,7 +28,8 @@ JOIN location l ON l.name = v.loc;
 
 -- room_id, tmin, tmax, hmin, hmax, ambient_min, ambient_max
 INSERT INTO room_requirement (room_id,min_temp_c,max_temp_c,min_humidity,max_humidity,ambient_min_c,ambient_max_c,effective_from,created_by)
-SELECT r.id, v.a, v.b, v.c, v.d, v.e, v.f, DATE '2026-01-01', 1
+SELECT r.id, v.a, v.b, v.c, v.d, v.e, v.f, DATE '2026-01-01',
+       (SELECT id FROM app_user WHERE username='admin')
 FROM (VALUES ('Lahore Cold Room A',2,8,80,95,-5,45),
              ('Lahore Freezer B',-22,-16,70,90,-5,43),
              ('Karachi Cold Room A',2,8,80,95,5,42),
@@ -37,7 +38,8 @@ JOIN storage_room r ON r.name = v.n;
 
 INSERT INTO product (name,unit,min_temp_c,max_temp_c,min_humidity,max_humidity) VALUES
  ('Milk',        'litre', 1, 6, 80,95),
- ('Fresh fruit', 'kg',    0,10, 85,95),
+ ('Fresh fruit', 'kg',    0,10, 80,95),
+ ('Potatoes',    'kg',    0,10, 80,95),
  ('Vaccines',    'dose',  2, 8, 30,70),
  ('Frozen meat', 'kg',  -25,-15,70,95);
 
