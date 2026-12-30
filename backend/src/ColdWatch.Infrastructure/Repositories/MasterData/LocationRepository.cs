@@ -1,5 +1,4 @@
 using ColdWatch.Application.Common.Interfaces;
-using ColdWatch.Application.MasterData.Dtos;
 using ColdWatch.Application.MasterData.Interfaces;
 using ColdWatch.Domain.Entities;
 using ColdWatch.Domain.Exceptions;
@@ -33,7 +32,12 @@ public class LocationRepository(IDbConnectionFactory f) : ILocationRepository
     public async Task<bool> UpdateAsync(Location l)
     {
         using var c = await f.CreateOpenConnectionAsync();
-        return await c.ExecuteAsync(@"UPDATE location SET name=@Name, latitude=@Latitude, longitude=@Longitude, provider_key=@ProviderKey,
+        try
+        {
+            return await c.ExecuteAsync(@"UPDATE location SET name=@Name, latitude=@Latitude, longitude=@Longitude, provider_key=@ProviderKey,
               iana_timezone=@IanaTimezone, region=@Region, is_active=@IsActive WHERE id=@Id", l) == 1;
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        { throw new ConflictException($"Location '{l.Name}' already exists"); }
     }
 }

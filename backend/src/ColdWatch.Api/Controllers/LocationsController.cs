@@ -1,5 +1,6 @@
 using ColdWatch.Application.MasterData.Dtos;
 using ColdWatch.Application.MasterData.Services;
+using ColdWatch.Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,8 +9,21 @@ namespace ColdWatch.Api.Controllers;
 [ApiController, Route("api/v1/locations"), Authorize]
 public class LocationsController(MasterDataService svc) : ControllerBase
 {
-    [HttpGet] public async Task<IActionResult> List() => Ok(await svc.ListLocations());
-    [HttpGet("{id:int}")] public async Task<IActionResult> Get(int id) => Ok(await svc.GetLocation(id));
+    [HttpGet]
+    public async Task<IActionResult> List()
+    {
+        var locations = await svc.ListLocations();
+        return Ok(locations.Where(l => User.HasLocationAccess(l.Id)).ToList());
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Get(int id)
+    {
+        if (!User.HasLocationAccess(id))
+            throw new ForbiddenScopeException($"Access to location {id} is forbidden.");
+
+        return Ok(await svc.GetLocation(id));
+    }
 
     [HttpPost, Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(LocationDto d)

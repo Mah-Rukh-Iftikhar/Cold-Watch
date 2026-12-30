@@ -1,5 +1,4 @@
 using ColdWatch.Application.Common.Interfaces;
-using ColdWatch.Application.MasterData.Dtos;
 using ColdWatch.Application.MasterData.Interfaces;
 using ColdWatch.Domain.Entities;
 using ColdWatch.Domain.Exceptions;
@@ -33,7 +32,12 @@ public class ProductRepository(IDbConnectionFactory f) : IProductRepository
     public async Task<bool> UpdateAsync(Product p)
     {
         using var c = await f.CreateOpenConnectionAsync();
-        return await c.ExecuteAsync(@"UPDATE product SET name=@Name, unit=@Unit, min_temp_c=@MinTempC, max_temp_c=@MaxTempC,
+        try
+        {
+            return await c.ExecuteAsync(@"UPDATE product SET name=@Name, unit=@Unit, min_temp_c=@MinTempC, max_temp_c=@MaxTempC,
               min_humidity=@MinHumidity, max_humidity=@MaxHumidity, is_active=@IsActive WHERE id=@Id", p) == 1;
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        { throw new ConflictException($"Product '{p.Name}' already exists"); }
     }
 }

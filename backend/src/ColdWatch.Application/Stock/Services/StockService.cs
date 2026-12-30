@@ -1,4 +1,5 @@
 using ColdWatch.Application.Common.Interfaces;
+using ColdWatch.Application.Common.Models;
 using ColdWatch.Application.MasterData.Interfaces;
 using ColdWatch.Application.Stock.Dtos;
 using ColdWatch.Application.Stock.Interfaces;
@@ -44,6 +45,12 @@ public class StockService(IStockMovementRepository stock, IStorageRoomRepository
                         $"'{product.Name}' needs {product.MinTempC}..{product.MaxTempC} C and {product.MinHumidity}..{product.MaxHumidity} % humidity, " +
                         $"but room '{room.Name}' runs {req.MinTempC}..{req.MaxTempC} C and {req.MinHumidity}..{req.MaxHumidity} %");
 
+                if (!string.Equals(product.Unit, room.CapacityUnit, StringComparison.OrdinalIgnoreCase))
+                    throw new DomainRuleViolationException(
+                        $"Unit mismatch: product '{product.Name}' uses '{product.Unit}', but room '{room.Name}' capacity is measured in '{room.CapacityUnit}'");
+
+                // Serialize all In checks for this room so concurrent deliveries of different products cannot overflow capacity.
+                await stock.LockRoomAsync(d.RoomId);
                 var total = await stock.RoomTotalAsync(d.RoomId, Far);
                 if (total + d.Quantity > room.Capacity)
                     throw new DomainRuleViolationException($"Capacity exceeded: room holds {total} of {room.Capacity} {room.CapacityUnit}, cannot add {d.Quantity}");
@@ -72,10 +79,16 @@ public class StockService(IStockMovementRepository stock, IStorageRoomRepository
         catch { await uow.RollbackAsync(); throw; }
     }
 
-    public async Task<RoomStockDto> GetRoomStockAsync(int roomId, DateTimeOffset? asOf)
+    public async Task<RoomStockDto> GetRoomStockAsync(int roomId, DateTimeOffset? asOf, int page = 1, int pageSize = 50)
     {
         _ = await rooms.GetAsync(roomId) ?? throw new NotFoundException($"Room {roomId} not found");
         var when = asOf ?? clock.UtcNow;
-        return new RoomStockDto(roomId, when, await stock.BalancesAsync(roomId, when), await stock.MovementsAsync(roomId, when, 200));
+        var safePage = Math.Max(1, page);
+        var safePageSize = Math.Clamp(pageSize, 1, 200);
+        var offset = (safePage - 1) * safePageSize;
+        var balances = await stock.BalancesAsync(roomId, when);
+        var total = await stock.CountMovementsAsync(roomId, when);
+        var movements = await stock.MovementsAsync(roomId, when, safePageSize, offset);
+        return new RoomStockDto(roomId, when, balances, new PagedResult<StockMovement>(movements, safePage, safePageSize, total));
     }
 }

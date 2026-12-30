@@ -11,6 +11,8 @@ public static class DapperConfiguration
         if (Interlocked.Exchange(ref _configured, 1) == 0)
         {
             DefaultTypeMap.MatchNamesWithUnderscores = true;
+            SqlMapper.AddTypeHandler(new DateOnlyTypeHandler());
+            SqlMapper.AddTypeHandler(new DateTimeOffsetTypeHandler());
         }
     }
 }

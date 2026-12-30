@@ -1,5 +1,4 @@
 using ColdWatch.Application.Common.Interfaces;
-using ColdWatch.Application.MasterData.Dtos;
 using ColdWatch.Application.MasterData.Interfaces;
 using ColdWatch.Domain.Entities;
 using ColdWatch.Domain.Exceptions;
@@ -33,7 +32,12 @@ public class StorageRoomRepository(IDbConnectionFactory f) : IStorageRoomReposit
     public async Task<bool> UpdateAsync(StorageRoom r)
     {
         using var c = await f.CreateOpenConnectionAsync();
-        return await c.ExecuteAsync(@"UPDATE storage_room SET name=@Name, location_id=@LocationId, capacity=@Capacity,
+        try
+        {
+            return await c.ExecuteAsync(@"UPDATE storage_room SET name=@Name, location_id=@LocationId, capacity=@Capacity,
               capacity_unit=@CapacityUnit, status=@Status WHERE id=@Id", r) == 1;
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        { throw new ConflictException($"A room named '{r.Name}' already exists at that location"); }
     }
 }

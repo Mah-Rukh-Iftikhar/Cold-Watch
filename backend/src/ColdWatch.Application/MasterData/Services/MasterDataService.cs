@@ -86,8 +86,8 @@ public class MasterDataService(ILocationRepository locations, IStorageRoomReposi
             RoomId = roomId, MinTempC = d.MinTempC, MaxTempC = d.MaxTempC, MinHumidity = d.MinHumidity, MaxHumidity = d.MaxHumidity,
             AmbientMinC = d.AmbientMinC, AmbientMaxC = d.AmbientMaxC, EffectiveFrom = from, CreatedBy = userId
         };
-        var warnings = await requirements.ProductsOutOfBandAsync(roomId, req);   // proposed rule: warn, do not block
         req.Id = await requirements.InsertAsync(req);   // duplicate effective_from -> ConflictException (409)
+        var warnings = await requirements.ProductsOutOfBandAsync(roomId, req);   // warn, do not block
         req.CreatedAt = clock.UtcNow;
         return new RequirementCreatedDto(req, warnings);
     }

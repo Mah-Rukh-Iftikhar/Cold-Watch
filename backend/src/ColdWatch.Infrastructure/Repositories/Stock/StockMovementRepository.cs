@@ -9,6 +9,9 @@ public class StockMovementRepository(IUnitOfWork uow, IDbConnectionFactory f) : 
 {
     const string SignedQty = "CASE m.direction WHEN 'In' THEN m.quantity ELSE -m.quantity END";
 
+    public Task LockRoomAsync(int roomId) =>
+        uow.Connection.ExecuteAsync("SELECT pg_advisory_xact_lock(@roomId, 0)", new { roomId }, uow.Transaction);
+
     public Task LockRoomProductAsync(int roomId, int productId) =>
         uow.Connection.ExecuteAsync("SELECT pg_advisory_xact_lock(@roomId, @productId)", new { roomId, productId }, uow.Transaction);
 
@@ -50,12 +53,20 @@ public class StockMovementRepository(IUnitOfWork uow, IDbConnectionFactory f) : 
             ORDER BY p.name", new { roomId, asOf })).AsList();
     }
 
-    public async Task<IReadOnlyList<StockMovement>> MovementsAsync(int roomId, DateTimeOffset asOf, int limit)
+    public async Task<int> CountMovementsAsync(int roomId, DateTimeOffset asOf)
+    {
+        using var c = await f.CreateOpenConnectionAsync();
+        return await c.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM stock_movement WHERE room_id=@roomId AND occurred_at <= @asOf",
+            new { roomId, asOf });
+    }
+
+    public async Task<IReadOnlyList<StockMovement>> MovementsAsync(int roomId, DateTimeOffset asOf, int limit, int offset)
     {
         using var c = await f.CreateOpenConnectionAsync();
         return (await c.QueryAsync<StockMovement>(@"
             SELECT id, room_id, product_id, quantity, direction, occurred_at, recorded_at, recorded_by, note
             FROM stock_movement WHERE room_id=@roomId AND occurred_at <= @asOf
-            ORDER BY occurred_at DESC, id DESC LIMIT @limit", new { roomId, asOf, limit })).AsList();
+            ORDER BY occurred_at DESC, id DESC LIMIT @limit OFFSET @offset", new { roomId, asOf, limit, offset })).AsList();
     }
 }
