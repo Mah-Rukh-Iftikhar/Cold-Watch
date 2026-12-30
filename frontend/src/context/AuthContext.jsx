@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { api } from '../api/client';
 const Ctx = createContext();
@@ -12,10 +12,17 @@ function decode(token) {
   } catch { return null; }
 }
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(localStorage.token);
+  const [token, setToken] = useState(() => localStorage.getItem('token') || undefined);
+  const user = token ? decode(token) : null;
+  useEffect(() => {
+    if (token && !user) {
+      localStorage.removeItem('token');
+      setToken(undefined);
+    }
+  }, [token, user]);
   const login = async values => { const { data } = await api.post('/auth/login', values); localStorage.token = data.token; setToken(data.token); };
-  const logout = () => { localStorage.removeItem('token'); setToken(); };
-  return <Ctx.Provider value={{ user: token ? decode(token) : null, login, logout }}>{children}</Ctx.Provider>;
+  const logout = () => { localStorage.removeItem('token'); setToken(undefined); };
+  return <Ctx.Provider value={{ user, login, logout }}>{children}</Ctx.Provider>;
 }
 export function ProtectedRoute({ allowedRoles }) {
   const { user } = useAuth();

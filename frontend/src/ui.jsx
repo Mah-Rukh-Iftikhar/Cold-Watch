@@ -1,8 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 export function useLoad(fn, deps = []) {
   const [s, set] = useState({ loading: true });
-  const load = useCallback(() => fn().then(data => set({ data }), e => set({ error: e.message })), deps);
-  useEffect(() => { set({ loading: true }); load(); }, [load]);
+  const abortRef = useRef();
+  const load = useCallback(() => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    set({ loading: true });
+    return fn(controller.signal).then(
+      data => {
+        if (!controller.signal.aborted) set({ data });
+      },
+      e => {
+        if (!controller.signal.aborted && e?.name !== 'CanceledError' && e?.code !== 'ERR_CANCELED') {
+          set({ error: e.message });
+        }
+      }
+    );
+  }, deps);
+  useEffect(() => {
+    load();
+    return () => abortRef.current?.abort();
+  }, [load]);
   return { ...s, reload: load, setData: f => set(p => ({ data: f(p.data) })) };
 }
 export function Banner({ text, onClose }) {
