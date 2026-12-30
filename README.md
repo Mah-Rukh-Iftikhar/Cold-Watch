@@ -37,28 +37,28 @@ dotnet run --project backend/src/ColdWatch.Api
 
 ## Daily Workflow (Start Working on a Feature)
 
-### 1. Pull latest `main` & create your branch
+### 1. Pull latest `staging` & create your branch
 **Git Bash / macOS / Linux:**
 ```bash
-git checkout main && git pull origin main && git checkout -b <yourname>/<feature-name>
+git checkout staging && git pull origin staging && git checkout -b <yourname>/<feature-name>
 ```
 
 **Windows PowerShell:**
 ```powershell
-git checkout main; git pull origin main; git checkout -b <yourname>/<feature-name>
+git checkout staging; git pull origin staging; git checkout -b <yourname>/<feature-name>
 ```
 
-### 2. Sync your existing branch with latest `main`
+### 2. Sync your existing branch with latest `staging`
 ```bash
-git fetch origin && git merge origin/main && dotnet restore backend/ColdWatch.sln && dotnet build backend/ColdWatch.sln --no-restore
+git fetch origin && git merge origin/staging && dotnet restore backend/ColdWatch.sln && dotnet build backend/ColdWatch.sln --no-restore
 ```
 
 ### 3. Commit & open a Pull Request
 ```bash
 git add . && git commit -m "feat: <short description>" && git push -u origin HEAD
 ```
-- Never push directly to `main` — open a Pull Request into `main`.
-- Keep commits small, focused, and individual.
+* Never push directly to `main`. Open a Pull Request into `staging`.
+* Keep commits small, focused and individual.
 
 ---
 

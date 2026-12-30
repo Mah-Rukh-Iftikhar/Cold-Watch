@@ -56,7 +56,7 @@ Follow these locked decisions on every change. Source of truth: [docs/FOLDER_STR
 
 ## 5. Git & Verification
 
-- Never commit directly to `main`; branch as `<yourname>/<feature>` and open a PR into `main`.
+- Never commit directly to `main`; branch from `staging` as `<yourname>/<feature>` and open a PR into `staging`.
 - Never commit secrets (`appsettings.*.Local.json`, `.env.local`, keys/certs).
 - Before pushing backend changes, run:
   ```bash
