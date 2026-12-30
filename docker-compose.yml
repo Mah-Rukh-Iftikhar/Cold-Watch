@@ -17,5 +17,38 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: coldwatch-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "5057:5057"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5057
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=coldwatch_db;Username=coldwatch;Password=coldwatch_dev_pw
+      Cors__AllowedOrigins__0: http://localhost:5173
+      Cors__AllowedOrigins__1: http://localhost:4200
+      Cors__AllowedOrigins__2: http://localhost:3000
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_MOCK: ${VITE_MOCK:-true}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5057}
+    container_name: coldwatch-ui
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
 volumes:
   coldwatch_pgdata:
