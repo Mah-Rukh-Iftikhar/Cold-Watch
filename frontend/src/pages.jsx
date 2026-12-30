@@ -1,6 +1,7 @@
 // Placeholder pages. Later branches replace these with the real screens.
 const Page = ({ kicker, title, text, icon }) => <>
   <header className="hero"><div><small>{kicker}</small><h1>{title}</h1><p>{text}</p></div><span aria-hidden="true">{icon}</span></header>
+  {/* TODO: replace this placeholder with the real screen */}
   <div className="empty">This screen is added in a later branch.</div>
 </>;
 export const Dashboard = () => <Page kicker="FACILITY OVERVIEW" title="Dashboard" text="Outdoor weather risks, rooms and stock at a glance." icon="🧊" />;

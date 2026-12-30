@@ -1,1 +1,8 @@
-export default {content:['./index.html','./src/**/*.jsx'],theme:{},plugins:[]}
+export default {
+  content: [
+    './index.html',
+    './src/**/*.jsx',
+  ],
+  theme: {},
+  plugins: [],
+};

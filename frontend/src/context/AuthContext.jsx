@@ -5,7 +5,8 @@ const Ctx = createContext();
 export const useAuth = () => useContext(Ctx);
 function decode(token) {
   try {
-    const c = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const c = JSON.parse(atob(b64.padEnd(b64.length + (4 - (b64.length % 4)) % 4, '=')));
     if (c.exp && c.exp * 1000 < Date.now()) return null;
     return { role: c.role || c['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] };
   } catch { return null; }
@@ -13,7 +14,7 @@ function decode(token) {
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(localStorage.token);
   const login = async values => { const { data } = await api.post('/auth/login', values); localStorage.token = data.token; setToken(data.token); };
-  const logout = () => { localStorage.clear(); setToken(); };
+  const logout = () => { localStorage.removeItem('token'); setToken(); };
   return <Ctx.Provider value={{ user: token ? decode(token) : null, login, logout }}>{children}</Ctx.Provider>;
 }
 export function ProtectedRoute({ allowedRoles }) {

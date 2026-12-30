@@ -1,1 +1,5 @@
-import r from '@vitejs/plugin-react';export default {plugins:[r()]}
+import react from '@vitejs/plugin-react';
+
+export default {
+  plugins: [react()],
+};

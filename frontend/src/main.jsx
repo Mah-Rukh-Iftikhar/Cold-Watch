@@ -10,7 +10,7 @@ function Login() {
   if (user) return <Navigate to="/" replace />;
   return <div className="login">
     <div className="signin"><Brand /><div><small>OPERATOR PORTAL</small>
-      <Form title="Welcome back" fields={[['username'], ['password', 'password']]} submitLabel="Sign in →" onSave={login} /></div><small>SCHOOL PROJECT</small></div>
+      <Form title="Welcome back" fields={[['username'], ['password', 'password']]} submitLabel="Sign in →" onSave={login} /></div><small>COLD STORAGE</small></div>
     <section><small>MONITORING CONSOLE</small>
       <svg viewBox="0 0 240 200" role="img" aria-label="A smiling ice cube">
         <ellipse cx="120" cy="105" rx="112" ry="62" fill="none" stroke="#4f8089" />
