@@ -1,7 +1,7 @@
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Routes, Route, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, NavLink, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider, ProtectedRoute, useAuth } from './context/AuthContext';
-import { Form } from './ui';
 import { Rooms } from './pages/Rooms';
 import { Stock } from './pages/Stock';
 import { Dashboard } from './pages/Dashboard';
@@ -9,47 +9,151 @@ import { Alerts } from './pages/Alerts';
 import { Admin } from './pages/Admin';
 import './style.css';
 
-const Brand = () => <strong className="logo"><span>❄</span> ColdWatch</strong>;
+const Brand = ({ className = '' }) => <strong className={`logo ${className}`}><span>❄</span> ColdWatch</strong>;
+
+const isMock = import.meta.env.VITE_MOCK === 'true';
 
 function Login() {
   const { user, login } = useAuth();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
   if (user) return <Navigate to="/" replace />;
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      await login({ username: username.trim(), password });
+    } catch (err) {
+      setError(err.message || 'Sign in failed.');
+      setBusy(false);
+    }
+  }
+
+  function fillDemoRole(roleName) {
+    setUsername(roleName);
+    setPassword('demo1234');
+    setError('');
+  }
+
   return (
-    <div className="login">
-      <div className="signin">
-        <Brand />
-        <div>
-          <small>OPERATOR PORTAL</small>
-          <Form
-            title="Welcome back"
-            fields={[['username'], ['password', 'password']]}
-            submitLabel="Sign in →"
-            onSave={login}
-          />
+    <div className="login-page">
+      <div className="login-left">
+        <div className="login-brand-row">
+          <Brand className="login-logo" />
+          {isMock && <span className="pill login-demo-pill">● DEMO MODE</span>}
         </div>
-        <small>COLD STORAGE</small>
+
+        <div className="login-card">
+          <small className="login-kicker">COLD STORAGE OPERATIONS</small>
+          <h1 className="login-title">Sign in to ColdWatch</h1>
+          <p className="login-subtitle">Monitor outdoor weather risk, room limits and stock movements.</p>
+
+          <form className="login-form" onSubmit={handleSubmit}>
+            <div className="login-field">
+              <label htmlFor="login-username">Username</label>
+              <input
+                id="login-username"
+                name="username"
+                type="text"
+                autoComplete="username"
+                autoFocus
+                placeholder="Enter your username"
+                value={username}
+                onChange={e => setUsername(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="login-field">
+              <label htmlFor="login-password">Password</label>
+              <div className="password-wrap">
+                <input
+                  id="login-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPassword(v => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
+
+            {error && <p role="alert" className="login-error">{error}</p>}
+
+            <button type="submit" className="login-submit" disabled={busy}>
+              {busy ? 'Signing in…' : 'Sign in →'}
+            </button>
+          </form>
+
+          {isMock && (
+            <div className="login-demo-box">
+              <small className="login-demo-label">QUICK DEMO ACCESS</small>
+              <div className="login-demo-roles">
+                {['admin', 'regionalmanager', 'operator'].map(roleName => (
+                  <button
+                    key={roleName}
+                    type="button"
+                    className="login-role-chip"
+                    onClick={() => fillDemoRole(roleName)}
+                  >
+                    {roleName === 'regionalmanager' ? 'Regional Manager' : roleName[0].toUpperCase() + roleName.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <p className="login-footer">Secured with JWT role and site access control.</p>
       </div>
-      <section>
-        <small>MONITORING CONSOLE</small>
-        <svg viewBox="0 0 240 200" role="img" aria-label="A smiling ice cube">
-          <ellipse cx="120" cy="105" rx="112" ry="62" fill="none" stroke="#4f8089" />
-          <g stroke="#0d2229" strokeWidth="4" strokeLinejoin="round">
-            <path d="M65 62 L100 34 H185 L160 62 Z" fill="#fbf3e4" />
-            <path d="M160 62 L185 34 V130 L160 165 Z" fill="#7fb0b8" />
-            <rect x="65" y="62" width="95" height="103" rx="12" fill="#cfe6e4" />
-          </g>
-          <circle cx="93" cy="108" r="6" fill="#0d2229" />
-          <circle cx="133" cy="108" r="6" fill="#0d2229" />
-          <path d="M95 128 Q113 146 131 128" fill="none" stroke="#0d2229" strokeWidth="5" strokeLinecap="round" />
-          <g fill="#f1d9a7" fontSize="26">
-            <text x="18" y="55">✦</text>
-            <text x="205" y="160">✦</text>
-            <text x="202" y="45">✳</text>
-          </g>
-        </svg>
-        <div>
-          <h1>Know the weather risk before it reaches your stock.</h1>
-          <p>Track outdoor warnings, storage rooms and stock in one place.</p>
+
+      <section className="login-right" aria-label="Platform highlights">
+        <div className="login-right-content">
+          <small className="login-right-kicker">WEATHER RISK &amp; INVENTORY</small>
+          <h2 className="login-right-heading">Know the weather risk before it reaches your stock.</h2>
+          <p className="login-right-copy">
+            ColdWatch tracks outdoor forecast and observation risks against each room&apos;s rated limits, paired with an append only stock ledger.
+          </p>
+
+          <div className="login-highlights">
+            <div className="login-highlight-card">
+              <span className="login-highlight-dot critical" />
+              <div>
+                <strong>Outdoor risk proxy</strong>
+                <p>City level Open-Meteo forecasts evaluated against versioned ambient ratings.</p>
+              </div>
+            </div>
+            <div className="login-highlight-card">
+              <span className="login-highlight-dot safe" />
+              <div>
+                <strong>Append only stock ledger</strong>
+                <p>Balances derived from movements with compatibility and capacity guards.</p>
+              </div>
+            </div>
+            <div className="login-highlight-card">
+              <span className="login-highlight-dot warn" />
+              <div>
+                <strong>3 month audit trail</strong>
+                <p>Alert snapshots preserve rule thresholds, readings and acknowledgements.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </div>
@@ -57,33 +161,66 @@ function Login() {
 }
 
 function Layout() {
-  const { user, logout } = useAuth(), { pathname } = useLocation();
+  const { user, logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const links = [
-    ['/', '▦ Dashboard'],
-    ['/alerts', '⚠ Live alerts'],
-    ['/rooms', '▤ Rooms & requirements'],
-    ['/stock', '▣ Products & stock'],
-    ...(user.role === 'Admin' ? [['/admin', '⚙ Admin']] : []),
+    ['/', '▦', 'Dashboard'],
+    ['/alerts', '⚠', 'Live alerts'],
+    ['/rooms', '▤', 'Rooms & requirements'],
+    ['/stock', '▣', 'Products & stock'],
+    ...(user.role === 'Admin' ? [['/admin', '⚙', 'Admin']] : []),
   ];
-  const here = links.find(l => l[0] === pathname)?.[1].slice(2);
+  const roleLabel = user.role === 'RegionalManager' ? 'Regional Manager' : user.role;
+
   return (
-    <div className="shell md:flex min-h-screen">
-      <nav>
-        <Brand />
-        <small>WORKSPACE</small>
-        {links.map(([to, t]) => <NavLink key={to} to={to} end>{t}</NavLink>)}
-        <div className="who">
-          <b>{user.role}</b>
-          <button onClick={logout}>Sign out</button>
+    <div className="shell">
+      <nav className="sidebar">
+        <div className="sidebar-top">
+          <Brand />
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            onClick={() => setMenuOpen(o => !o)}
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? 'Close' : 'Menu'}
+          </button>
+        </div>
+
+        <div className={`nav-links ${menuOpen ? 'open' : ''}`}>
+          <small className="nav-section-label">WORKSPACE</small>
+          {links.map(([to, icon, text]) => (
+            <NavLink
+              key={to}
+              to={to}
+              end
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={() => setMenuOpen(false)}
+            >
+              <span className="nav-icon" aria-hidden="true">{icon}</span>
+              <span>{text}</span>
+            </NavLink>
+          ))}
+        </div>
+
+        <div className={`who ${menuOpen ? 'open' : ''}`}>
+          <div className="who-info">
+            <span className="who-avatar" aria-hidden="true">{user.role[0]}</span>
+            <div className="min-w-0">
+              <span className="who-role">{roleLabel}</span>
+              <span className="who-sub">Signed in</span>
+            </div>
+          </div>
+          <button type="button" className="signout-btn" onClick={logout}>Sign out</button>
         </div>
       </nav>
-      <main>
-        <div className="crumb">
-          <span>ColdWatch / {here}</span>
-          {import.meta.env.VITE_MOCK === 'true' && <span className="pill">● DEMO MODE</span>}
-        </div>
-        <Outlet />
-      </main>
+
+      <div className="main-area">
+        <main className="page-body">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }
