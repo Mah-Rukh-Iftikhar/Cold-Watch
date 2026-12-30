@@ -35,3 +35,18 @@ aside { @apply fixed inset-y-0 right-0 z-10 w-full max-w-lg overflow-auto bg-[#e
 .login .modal button { @apply w-full mx-0 mt-3 py-3 bg-[#2e5964] text-white; }
 .login section { @apply flex flex-col justify-between gap-6 p-8 md:p-12 text-[#ece3d1] bg-gradient-to-br from-[#2e5964] to-[#0d2229]; }
 .login section svg { @apply w-full max-w-md self-center; } .login section h1 { @apply text-4xl md:text-5xl leading-tight max-w-xl mb-3; }
+.danger { @apply bg-[#f2b8b5] text-[#4a1418] hover:bg-[#f7cfcd]; }
+.dialog { @apply fixed inset-0 z-10 grid place-items-center bg-black/60 p-3; }
+.dialog > div { @apply w-full max-w-5xl max-h-full overflow-auto rounded-2xl bg-[#ece3d1] text-[#0d2229] p-5; }
+.dialog .scroll { @apply overflow-visible; } .dialog th, .dialog td { @apply p-2 text-sm whitespace-normal; }
+.modal form.wide { @apply max-w-2xl grid sm:grid-cols-2 gap-x-4; } .modal form.wide h2, .modal form.wide .banner { @apply sm:col-span-2; }
+.modal .actions { @apply flex justify-end gap-2 mt-3 sm:col-span-2; }
+.modal .actions button { @apply m-0 px-6 py-2; }
+.login .modal .actions button { @apply py-3; }
+.filters { @apply grid gap-3 items-end sm:grid-cols-2 lg:grid-cols-4 mb-4; }
+.filters select, .filters input { @apply block w-full m-0 mt-1 h-11; } .filters button { @apply m-0 h-11  }
+.audit-head { @apply flex items-start justify-between gap-4; }
+.tag { @apply inline-block rounded-full bg-[#cfe0da] px-3 py-1 mr-2 text-xs font-bold uppercase; } .tag.Critical { @apply bg-[#f2b8b5] text-[#4a1418]; } .tag.Warning { @apply bg-[#f1d9a7]; }
+.audit-grid { @apply grid gap-3 md:grid-cols-2 mt-3; }
+.box { @apply rounded-xl bg-[#f7f1e4] p-4; } .box h3 { @apply mb-2; }
+.row { @apply flex justify-between gap-4 border-t border-[#d3c7ac] py-2 text-sm; } .row dd { @apply m-0 text-right; }

@@ -2,7 +2,9 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, ProtectedRoute, useAuth } from './context/AuthContext';
 import { Form } from './ui';
-import { Dashboard, Rooms, Stock, Alerts, Admin } from './pages';
+import { Dashboard, Alerts, Admin } from './pages';
+import { Rooms } from './pages/Rooms';
+import { Stock } from './pages/Stock';
 import './style.css';
 const Brand = () => <strong className="logo"><span>❄</span> ColdWatch</strong>;
 function Login() {
