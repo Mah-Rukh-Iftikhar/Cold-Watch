@@ -70,7 +70,7 @@ jobs:
             echo "backend=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if echo "$CHANGED" | grep -Eq '^(backend/src/ColdWatch\.Infrastructure/Persistence/|backend/tests/sql/|backend/src/ColdWatch\.Api/Program\.cs)'; then
+          if echo "$CHANGED" | grep -Eq '^(backend/src/ColdWatch\.Infrastructure/Persistence/|backend/src/ColdWatch\.Infrastructure/Repositories/|backend/tests/sql/|backend/tests/ColdWatch\.IntegrationTests/|backend/src/ColdWatch\.Api/Program\.cs)'; then
             echo "db=true" >> "$GITHUB_OUTPUT"
           else
             echo "db=false" >> "$GITHUB_OUTPUT"
@@ -107,7 +107,7 @@ jobs:
         run: dotnet build backend/ColdWatch.sln --no-restore --configuration Release
 
       - name: Run unit tests
-        run: dotnet test backend/ColdWatch.sln --no-build --configuration Release --verbosity normal
+        run: dotnet test backend/tests/ColdWatch.UnitTests/ColdWatch.UnitTests.csproj --no-build --configuration Release --verbosity normal
 
   db:
     name: Database Migrations & SQL Tests
@@ -180,6 +180,13 @@ jobs:
           if [ -f backend/tests/sql/stock_and_schema_tests.sql ]; then
             psql -h 127.0.0.1 -U coldwatch -d coldwatch_db -v ON_ERROR_STOP=1 -f backend/tests/sql/stock_and_schema_tests.sql
           fi
+
+      - name: Run repository integration tests against PostgreSQL 16
+        env:
+          ConnectionStrings__DefaultConnection: Host=127.0.0.1;Port=5432;Database=coldwatch_db;Username=coldwatch;Password=coldwatch_dev_pw
+        run: |
+          dotnet restore backend/tests/ColdWatch.IntegrationTests/ColdWatch.IntegrationTests.csproj
+          dotnet test backend/tests/ColdWatch.IntegrationTests/ColdWatch.IntegrationTests.csproj --no-restore --verbosity normal
 
   frontend:
     name: Frontend Install & Build
