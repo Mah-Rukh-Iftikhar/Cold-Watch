@@ -205,3 +205,23 @@ This log records every meaningful technical, schema, security and infrastructure
 * **Alternatives Considered and Why Dropped:**
   * **Unit tests with mocks only:** Fast, dropped because Dapper SQL strings are unchecked at compile time and real bugs already slipped into PR 23.
   * **Manual SQL test script only:** Helps schema checks (`stock_and_schema_tests.sql`), dropped as the sole guard because it does not execute the C# Dapper repository queries.
+
+## ADR 20: Keep `humidity_pct AS humidity` Alias on Weather Reads
+
+* **Status:** Accepted
+* **Decision:** Keep PostgreSQL column `weather_reading.humidity_pct` as the schema source of truth and alias it `humidity_pct AS humidity` in `WeatherRepository.cs` to map onto `WeatherReading.Humidity` and match the merged frontend (`Dashboard.jsx` and `mock.js`).
+* **Why in this app:** `Dashboard.jsx` and `mock.js` are already merged into `staging` expecting `humidity`. Keeping the SQL alias avoids unnecessary cross layer churn while preserving the exact database column naming.
+* **Tradeoffs of Aliasing `humidity_pct AS humidity` in this app:**
+  * One minor naming difference exists between the SQL column (`humidity_pct`) and the C#/JSON property (`humidity`), so repository queries must keep the alias (guarded by `ColdWatch.IntegrationTests`).
+* **Alternatives Considered and Why Dropped:**
+  * **Rename `WeatherReading.Humidity` and frontend to `humidityPct`:** Cleaner 1:1 naming, dropped because it adds multi repo churn with zero functional gain once integration tests verify the alias directly.
+
+## ADR 21: Version `alert_rule` Threshold Changes and Allow `isActive` Toggle Only on `PUT`
+
+* **Status:** Accepted
+* **Decision:** When `alert_rule` endpoints are implemented, keep `isActive` toggling on `PUT /api/v1/alert-rules/{id}`, while any change to rule thresholds (`threshold_margin`, `sustained_hours`, `horizon_hours`, `severity` or `operator`) must insert a **new version row** (deactivating the prior version) instead of overwriting historical rows in place.
+* **Why in this app:** Preserves the 3 month audit invariant (historical alerts keep accurate references to the exact rule version and thresholds active when they fired) while keeping the Admin enable/disable toggle simple.
+* **Tradeoffs of Versioned Rules With `isActive` Toggle in this app:**
+  * Rule service logic must wrap deactivation + insert of the new version inside `IUnitOfWork` and respect the `ux_alert_rule_active_code` partial unique index.
+* **Alternatives Considered and Why Dropped:**
+  * **Overwrite thresholds in place via `UPDATE`:** Simpler endpoint, dropped because it corrupts auditability for historical alerts referencing that `rule_id`.
