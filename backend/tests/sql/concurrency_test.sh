@@ -5,6 +5,10 @@
 #   A) No shared lock/transaction -> both succeed -> balance = -60 (BUG)
 #   B) pg_advisory_xact_lock in one transaction -> one succeeds -> balance = 20
 #
+# WARNING: Inserts permanent product and stock_movement rows with no cleanup.
+# Because stock_movement is append-only (trigger blocks UPDATE/DELETE), run this
+# script ONLY against a throwaway or CI database, never a shared dev database.
+#
 # Usage:
 #   bash backend/tests/sql/concurrency_test.sh "-h localhost -p 5432 -U postgres -d coldwatch_db"
 set -euo pipefail
