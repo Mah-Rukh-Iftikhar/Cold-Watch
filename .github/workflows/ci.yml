@@ -1,0 +1,244 @@
+name: CI
+
+on:
+  push:
+    branches: [staging, main]
+  pull_request:
+    branches: [staging, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect Changed Areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      db: ${{ steps.filter.outputs.db }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Determine affected jobs
+        id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            echo "db=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+            CHANGED=$(git diff --name-only "$BASE" HEAD)
+          else
+            BASE="${{ github.event.before }}"
+            if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+              echo "backend=true" >> "$GITHUB_OUTPUT"
+              echo "db=true" >> "$GITHUB_OUTPUT"
+              echo "frontend=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            CHANGED=$(git diff --name-only "$BASE" "${{ github.sha }}")
+          fi
+
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          if echo "$CHANGED" | grep -Eq '^\.github/workflows/ci\.yml$'; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            echo "db=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if echo "$CHANGED" | grep -Eq '^backend/'; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED" | grep -Eq '^(backend/src/ColdWatch\.Infrastructure/Persistence/|backend/tests/sql/|backend/src/ColdWatch\.Api/Program\.cs)'; then
+            echo "db=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "db=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED" | grep -Eq '^frontend/'; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  backend:
+    name: Backend Build & Unit Tests
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+          cache: true
+          cache-dependency-path: 'backend/**/*.csproj'
+
+      - name: Restore dependencies
+        run: dotnet restore backend/ColdWatch.sln
+
+      - name: Build solution
+        run: dotnet build backend/ColdWatch.sln --no-restore --configuration Release
+
+      - name: Run unit tests
+        run: dotnet test backend/ColdWatch.sln --no-build --configuration Release --verbosity normal
+
+  db:
+    name: Database Migrations & SQL Tests
+    needs: changes
+    if: needs.changes.outputs.db == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: coldwatch_db
+          POSTGRES_USER: coldwatch
+          POSTGRES_PASSWORD: coldwatch_dev_pw
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U coldwatch -d coldwatch_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+          cache: true
+          cache-dependency-path: 'backend/**/*.csproj'
+
+      - name: Build API project
+        run: |
+          dotnet restore backend/src/ColdWatch.Api/ColdWatch.Api.csproj
+          dotnet build backend/src/ColdWatch.Api/ColdWatch.Api.csproj --no-restore
+
+      - name: Run DbUp migrations via API startup and verify health
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: http://127.0.0.1:5057
+        run: |
+          dotnet run --project backend/src/ColdWatch.Api --no-build &
+          API_PID=$!
+          trap "kill $API_PID 2>/dev/null || true" EXIT
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5057/api/v1/health; then
+              echo ""
+              echo "API health check passed."
+              exit 0
+            fi
+            if ! kill -0 $API_PID 2>/dev/null; then
+              echo "API process exited unexpectedly during startup."
+              exit 1
+            fi
+            sleep 1
+          done
+
+          echo "Timed out waiting for API health endpoint."
+          exit 1
+
+      - name: Verify applied DbUp migrations and run SQL tests
+        env:
+          PGPASSWORD: coldwatch_dev_pw
+        run: |
+          psql -h 127.0.0.1 -U coldwatch -d coldwatch_db -c "SELECT scriptname FROM schemaversions ORDER BY schemaversionsid;"
+          if [ -f backend/tests/sql/stock_and_schema_tests.sql ]; then
+            psql -h 127.0.0.1 -U coldwatch -d coldwatch_db -v ON_ERROR_STOP=1 -f backend/tests/sql/stock_and_schema_tests.sql
+          fi
+
+  frontend:
+    name: Frontend Install & Build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check if frontend app is initialized
+        id: check
+        run: |
+          if [ -f frontend/package.json ]; then
+            echo "has_pkg=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_pkg=false" >> "$GITHUB_OUTPUT"
+            echo "frontend/package.json not found yet; skipping build."
+          fi
+
+      - name: Setup Node.js LTS
+        if: steps.check.outputs.has_pkg == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install dependencies and build
+        if: steps.check.outputs.has_pkg == 'true'
+        working-directory: frontend
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+          npm run build
+
+  ci-gate:
+    name: CI Gate
+    needs: [changes, backend, db, frontend]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Verify all triggered jobs succeeded
+        run: |
+          echo "changes=${{ needs.changes.result }}"
+          echo "backend=${{ needs.backend.result }}"
+          echo "db=${{ needs.db.result }}"
+          echo "frontend=${{ needs.frontend.result }}"
+
+          for r in "${{ needs.changes.result }}" "${{ needs.backend.result }}" "${{ needs.db.result }}" "${{ needs.frontend.result }}"; do
+            if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
+              echo "CI Gate failed because a required job finished with result: $r"
+              exit 1
+            fi
+          done
+
+          echo "All triggered CI jobs passed."
