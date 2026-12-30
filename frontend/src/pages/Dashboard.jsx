@@ -2,41 +2,12 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, list } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useLoad, State, Banner, Badge, Table, show } from '../ui';
+import { useLoad, State, Banner, Badge, Table } from '../ui';
 import { Hero, get } from './Crud';
 
+const PAGE_SIZE = 5;
 const openCount = (severity, signal) => get('/alerts', { severity, status: 'Open', pageSize: 1 }, signal).then(d => d.totalCount);
 const countBy = (status, signal) => get('/alerts', { status, pageSize: 1 }, signal).then(d => d.totalCount);
-
-function BarChart({ title, rows, unit = '' }) {
-  const values = rows.map(r => r[1]);
-  const min = Math.min(0, ...values);
-  const max = Math.max(0, ...values);
-  const span = Math.max(1, max - min);
-  const zeroPct = (-min / span) * 100;
-
-  return (
-    <div className="chart-card">
-      <h3>{title}</h3>
-      {rows.length ? rows.map(([label, value]) => {
-        const width = (Math.abs(value) / span) * 100;
-        const left = value < 0 ? zeroPct - width : zeroPct;
-        const color = value < 0 ? 'bg-[#4f8089]' : 'bg-[#2e5964]';
-        return (
-          <div key={label} className="bar-row" title={`${label}: ${value}${unit}`}>
-            <span className="bar-label">{label}</span>
-            <div className="bar-track">
-              <div className={`bar-fill ${color}`} style={{ left: `${left}%`, width: `${width}%` }} />
-            </div>
-            <span className="bar-value">{value}{unit}</span>
-          </div>
-        );
-      }) : <div className="empty-state">No data yet.</div>}
-    </div>
-  );
-}
-
-const PAGE_SIZE = 5;
 
 function Pager({ page, total, pageSize = PAGE_SIZE, onChange }) {
   const start = total ? (page - 1) * pageSize + 1 : 0;
@@ -58,12 +29,114 @@ function Pager({ page, total, pageSize = PAGE_SIZE, onChange }) {
   );
 }
 
+function WeatherPillChart({ cities }) {
+  const withObs = cities.filter(c => c.weather.latestObservation);
+  const maxVal = Math.max(1, ...withObs.flatMap(c => [Math.abs(c.weather.latestObservation.temperatureC), c.weather.latestObservation.humidity]));
+  const avgTemp = withObs.length
+    ? (withObs.reduce((sum, c) => sum + c.weather.latestObservation.temperatureC, 0) / withObs.length).toFixed(1)
+    : '—';
+
+  return (
+    <section className="dash-card">
+      <div className="vchart-head">
+        <div>
+          <small>Outdoor weather overview</small>
+          <div className="chart-big-num">{avgTemp}{withObs.length ? '°C avg' : ''}</div>
+        </div>
+        <span className="pill">{cities.length} monitored {cities.length === 1 ? 'city' : 'cities'}</span>
+      </div>
+
+      <div className="vchart-body">
+        {withObs.length ? withObs.map(c => {
+          const { temperatureC, humidity } = c.weather.latestObservation;
+          const tPct = Math.max(10, Math.round((Math.abs(temperatureC) / maxVal) * 100));
+          const hPct = Math.max(10, Math.round((humidity / maxVal) * 100));
+          const minutes = c.weather.lastFetchedAt ? Math.max(0, Math.round((Date.now() - new Date(c.weather.lastFetchedAt)) / 60000)) : null;
+          const stale = c.weather.isStale || minutes === null || minutes > 120;
+          return (
+            <div key={c.id} className="vbar-col" title={`${c.name}: ${temperatureC}°C, ${humidity}% humidity (${stale ? 'Stale' : 'Live'})`}>
+              <div className="vbar-track">
+                <div className="vbar-pill temp" style={{ height: `${tPct}%` }} />
+                <div className="vbar-pill humidity" style={{ height: `${hPct}%` }} />
+              </div>
+              <span className="vbar-label">{c.name}</span>
+              <span className="text-[11px] text-[#94a3b8]">{temperatureC}°C · {humidity}%</span>
+            </div>
+          );
+        }) : <div className="empty-state w-full">No weather observations yet.</div>}
+      </div>
+
+      <div className="vchart-legend">
+        <span><span className="legend-dot bg-[#2e5964]" />Temperature (°C)</span>
+        <span><span className="legend-dot bg-[#d97706]" />Humidity (%)</span>
+      </div>
+    </section>
+  );
+}
+
+function DonutChart({ title, centerLabel, segments }) {
+  const total = segments.reduce((sum, s) => sum + s.value, 0);
+  const radius = 48;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+
+  return (
+    <div className="donut-block">
+      <div className="donut-title">{title}</div>
+      <div className="donut-row">
+        <div className="donut-svg-wrap">
+          <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
+            <circle cx="60" cy="60" r={radius} fill="none" stroke="#f1f5f9" strokeWidth="14" />
+            {total > 0 && segments.map(seg => {
+              const frac = seg.value / total;
+              const dash = frac * circumference;
+              const el = (
+                <circle
+                  key={seg.label}
+                  cx="60"
+                  cy="60"
+                  r={radius}
+                  fill="none"
+                  stroke={seg.color}
+                  strokeWidth="14"
+                  strokeDasharray={`${dash} ${circumference}`}
+                  strokeDashoffset={-offset}
+                  strokeLinecap={seg.value === total ? 'butt' : 'round'}
+                />
+              );
+              offset += dash;
+              return el;
+            })}
+          </svg>
+          <div className="donut-center">
+            <small>{centerLabel}</small>
+            <strong>{total}</strong>
+          </div>
+        </div>
+
+        <div className="donut-legend">
+          {segments.map(seg => (
+            <div key={seg.label} className="donut-legend-item">
+              <span className="donut-legend-label">
+                <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
+                <span>{seg.label}</span>
+              </span>
+              <strong className="text-[#111827]">{seg.value}</strong>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 async function loadDashboard(signal, alertPage = 1) {
-  const statuses = ['Open', 'Acknowledged', 'Resolved'];
-  const byStatus = await Promise.all(statuses.map(async x => [x, await countBy(x, signal)]));
-  const [critical, warning, roomsRes, locationsRes, recentRes] = await Promise.all([
+  const [critical, warning, openCountVal, ackCountVal, resolvedCountVal, roomsRes, locationsRes, recentRes] = await Promise.all([
     openCount('Critical', signal),
     openCount('Warning', signal),
+    countBy('Open', signal),
+    countBy('Acknowledged', signal),
+    countBy('Resolved', signal),
     get('/rooms', undefined, signal),
     get('/locations', undefined, signal),
     get('/alerts', { page: alertPage, pageSize: PAGE_SIZE }, signal)
@@ -80,47 +153,35 @@ async function loadDashboard(signal, alertPage = 1) {
     catch (e) { if (signal?.aborted) throw e; return { ...l, weather: {}, error: e.message }; }
   }));
 
+  const operationalCount = rooms.filter(r => r.status === 'Operational').length;
+  const maintenanceCount = rooms.filter(r => r.status === 'Maintenance').length;
+  const offlineCount = rooms.filter(r => r.status === 'Offline').length;
+
   const kpis = [
-    { label: 'Open critical alerts', value: critical, tone: 'critical', icon: '!', to: '/alerts', hint: 'Review critical alerts →' },
-    { label: 'Open warning alerts', value: warning, tone: 'warning', icon: '▲', to: '/alerts', hint: 'Review warnings →' },
-    { label: 'Operational rooms', value: rooms.filter(r => r.status === 'Operational').length, tone: 'safe', icon: '✓', to: '/rooms', hint: 'View cold rooms →' },
-    { label: 'Monitored cities', value: cities.length, tone: 'info', icon: '◎', to: '/rooms', hint: 'Manage locations →' }
+    { label: 'Open critical alerts', value: critical, tone: 'critical', icon: '!', to: '/alerts' },
+    { label: 'Open warning alerts', value: warning, tone: 'warning', icon: '▲', to: '/alerts' },
+    { label: 'Operational rooms', value: operationalCount, tone: 'safe', icon: '✓', to: '/rooms' },
+    { label: 'Monitored cities', value: cities.length, tone: 'info', icon: '◎', to: '/rooms' }
   ];
-  const roomChart = ['Operational', 'Maintenance', 'Offline'].map(x => [x, rooms.filter(r => r.status === x).length]);
+
+  const alertSegments = [
+    { label: 'Open', value: openCountVal, color: '#9b2c32' },
+    { label: 'Acknowledged', value: ackCountVal, color: '#c27b00' },
+    { label: 'Resolved', value: resolvedCountVal, color: '#2b7a6b' }
+  ];
+  const roomSegments = [
+    { label: 'Operational', value: operationalCount, color: '#2e5964' },
+    { label: 'Maintenance', value: maintenanceCount, color: '#c27b00' },
+    { label: 'Offline', value: offlineCount, color: '#9b2c32' }
+  ];
+
   const roomRows = rooms.map(r => ({
     ...r,
     location: locationNames[r.locationId] || r.locationId,
     capacityLabel: `${r.capacity} ${r.capacityUnit || 'kg'}`
   }));
-  return { kpis, cities, byStatus, roomChart, recentAlerts, alertTotal, roomRows };
-}
 
-function CityCard({ city }) {
-  const { latestObservation: obs, lastFetchedAt, isStale } = city.weather;
-  const minutes = lastFetchedAt ? Math.max(0, Math.round((Date.now() - new Date(lastFetchedAt)) / 60000)) : null;
-  const stale = isStale || minutes === null || minutes > 120;
-
-  return (
-    <div className="city-card">
-      <div className="city-head">
-        <div>
-          <h3>{city.name}</h3>
-          <small className="text-[#0d2229]/55">{city.region}</small>
-        </div>
-        <Badge value={stale ? 'Stale' : 'Live'} />
-      </div>
-
-      <div className="city-stats">
-        <div className="city-temp">{obs ? `${obs.temperatureC}°C` : 'No data'}</div>
-        {obs && <span className="city-humidity">Humidity {obs.humidity}%</span>}
-      </div>
-
-      <div className="city-meta">
-        <div>Last fetched: {lastFetchedAt ? `${show(lastFetchedAt)} (${minutes} min ago)` : 'never'}</div>
-        {city.error && <div className="Warning">{city.error}</div>}
-      </div>
-    </div>
-  );
+  return { kpis, cities, alertSegments, roomSegments, recentAlerts, alertTotal, roomRows };
 }
 
 export function Dashboard() {
@@ -150,17 +211,14 @@ export function Dashboard() {
   return (
     <>
       <Hero
-        kicker="Facility overview"
-        title="Weather risk overview"
-        text="Live outdoor weather risk across monitored cities, operational rooms and open alerts."
+        title="Dashboard Overview"
+        text="Monitor live outdoor weather risk, room readiness and recent alerts."
         actions={(
           <>
-            <button type="button" className="btn-secondary !bg-white/10 !text-[#ece3d1] !border-white/20 hover:!bg-white/20" onClick={s.reload}>
-              ↻ Refresh
-            </button>
+            <button type="button" className="btn-secondary" onClick={s.reload}>↻ Refresh</button>
             {isAdmin && (
               <button type="button" onClick={poll} disabled={busy}>
-                {busy ? 'Polling…' : 'Trigger Weather Poll Now'}
+                {busy ? 'Polling…' : 'Trigger Weather Poll'}
               </button>
             )}
           </>
@@ -173,96 +231,79 @@ export function Dashboard() {
       <State s={s}>
         {d => (
           <>
-            <section>
-              <div className="flex items-center justify-between mb-3">
-                <h2>Summary</h2>
-                <span className="text-xs text-[#ece3d1]/60">Click a card to open details</span>
-              </div>
-              <div className="kpi-grid">
+            {/* Top row: Outdoor chart left, 2x2 KPI quadrant card right */}
+            <div className="dash-row">
+              <WeatherPillChart cities={d.cities} />
+
+              <section className="kpi-quad" aria-label="Key metrics">
                 {d.kpis.map(k => (
-                  <button key={k.label} type="button" className={`kpi-card ${k.tone}`} onClick={() => navigate(k.to)}>
-                    <div className="kpi-top">
-                      <span className="kpi-label">{k.label}</span>
-                      <span className={`kpi-icon ${k.tone}`} aria-hidden="true">{k.icon}</span>
-                    </div>
-                    <div className="kpi-bottom">
-                      <div className="kpi-value">{k.value}</div>
-                      <span className="kpi-hint">{k.hint}</span>
+                  <button key={k.label} type="button" className="kpi-cell" onClick={() => navigate(k.to)}>
+                    <span className={`kpi-circle ${k.tone}`} aria-hidden="true">{k.icon}</span>
+                    <div>
+                      <div className="kpi-label">{k.label}</div>
+                      <div className="kpi-value mt-1">{k.value}</div>
                     </div>
                   </button>
                 ))}
-              </div>
-            </section>
-
-            <div className="chart-grid">
-              <BarChart
-                title="Outdoor temperature by city"
-                unit="°C"
-                rows={d.cities.filter(c => c.weather.latestObservation).map(c => [c.name, c.weather.latestObservation.temperatureC])}
-              />
-              <BarChart title="Alerts by status" rows={d.byStatus} />
-              <BarChart title="Rooms by status" rows={d.roomChart} />
-            </div>
-
-            <div className="dash-split">
-              <section className="panel">
-                <div className="panel-head">
-                  <div className="panel-title-wrap">
-                    <h2>Recent alerts</h2>
-                    <span className="count-pill">{d.alertTotal}</span>
-                  </div>
-                  <button type="button" className="btn-secondary btn-sm" onClick={() => navigate('/alerts')}>
-                    View all alerts →
-                  </button>
-                </div>
-                <Table
-                  rows={d.recentAlerts}
-                  cols={['severity', 'state', 'message', 'raisedAt']}
-                  onRow={() => navigate('/alerts')}
-                  emptyText="No alerts recorded yet."
-                  render={{
-                    severity: v => <Badge value={v} />,
-                    state: v => <Badge value={v} />
-                  }}
-                />
-                <Pager page={alertPage} total={d.alertTotal} onChange={setAlertPage} />
-              </section>
-
-              <section className="panel">
-                <div className="panel-head">
-                  <div className="panel-title-wrap">
-                    <h2>Outdoor weather</h2>
-                    <span className="count-pill">{d.cities.length} cities</span>
-                  </div>
-                  <span className="text-xs text-[#0d2229]/60">Stale &gt; 2h</span>
-                </div>
-                {d.cities.length ? (
-                  <div className="dash-city-list">{d.cities.map(c => <CityCard key={c.id} city={c} />)}</div>
-                ) : (
-                  <div className="empty-state">No locations yet.</div>
-                )}
               </section>
             </div>
 
-            <section className="panel">
-              <div className="panel-head">
-                <div className="panel-title-wrap">
-                  <h2>Cold rooms overview</h2>
-                  <span className="count-pill">{d.roomRows.length}</span>
-                </div>
-                <button type="button" className="btn-secondary btn-sm" onClick={() => navigate('/rooms')}>
-                  Manage rooms →
-                </button>
+            {/* Bottom row: Recent alerts + rooms left, Donut breakdown card right */}
+            <div className="dash-row">
+              <div className="space-y-5 min-w-0">
+                <section className="panel">
+                  <div className="panel-head">
+                    <div className="panel-title-wrap">
+                      <h2>Recent alerts</h2>
+                      <span className="count-pill">{d.alertTotal}</span>
+                    </div>
+                    <button type="button" className="btn-secondary btn-sm" onClick={() => navigate('/alerts')}>
+                      View all →
+                    </button>
+                  </div>
+                  <Table
+                    rows={d.recentAlerts}
+                    cols={['severity', 'state', 'message', 'raisedAt']}
+                    onRow={() => navigate('/alerts')}
+                    emptyText="No alerts recorded yet."
+                    render={{
+                      severity: v => <Badge value={v} />,
+                      state: v => <Badge value={v} />
+                    }}
+                  />
+                  <Pager page={alertPage} total={d.alertTotal} onChange={setAlertPage} />
+                </section>
+
+                <section className="panel">
+                  <div className="panel-head">
+                    <div className="panel-title-wrap">
+                      <h2>Cold rooms overview</h2>
+                      <span className="count-pill">{d.roomRows.length}</span>
+                    </div>
+                    <button type="button" className="btn-secondary btn-sm" onClick={() => navigate('/rooms')}>
+                      Manage →
+                    </button>
+                  </div>
+                  <Table
+                    rows={d.roomRows.slice((roomPage - 1) * PAGE_SIZE, roomPage * PAGE_SIZE)}
+                    cols={['name', 'location', 'capacityLabel', 'status']}
+                    onRow={() => navigate('/rooms')}
+                    emptyText="No rooms configured yet."
+                    render={{ status: v => <Badge value={v} /> }}
+                  />
+                  <Pager page={roomPage} total={d.roomRows.length} onChange={setRoomPage} />
+                </section>
               </div>
-              <Table
-                rows={d.roomRows.slice((roomPage - 1) * PAGE_SIZE, roomPage * PAGE_SIZE)}
-                cols={['name', 'location', 'capacityLabel', 'status']}
-                onRow={() => navigate('/rooms')}
-                emptyText="No rooms configured yet."
-                render={{ status: v => <Badge value={v} /> }}
-              />
-              <Pager page={roomPage} total={d.roomRows.length} onChange={setRoomPage} />
-            </section>
+
+              <section className="dash-card">
+                <div className="panel-head mb-1">
+                  <h2>Status breakdown</h2>
+                  <span className="text-xs text-[#94a3b8]">Live snapshot</span>
+                </div>
+                <DonutChart title="Alerts by status" centerLabel="Total" segments={d.alertSegments} />
+                <DonutChart title="Rooms by status" centerLabel="Rooms" segments={d.roomSegments} />
+              </section>
+            </div>
           </>
         )}
       </State>
