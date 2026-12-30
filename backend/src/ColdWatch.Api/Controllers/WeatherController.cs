@@ -38,7 +38,8 @@ public sealed class WeatherController : ControllerBase
         int id,
         CancellationToken ct)
     {
-        // TODO (Piece 7): Check ICurrentUserService.HasAccessToLocation(id).
+        if (!User.HasLocationAccess(id))
+            throw new ForbiddenScopeException($"Access to location {id} is forbidden.");
 
         if (!await _repository.LocationExistsAsync(id, ct))
             throw new NotFoundException(

@@ -1,5 +1,6 @@
 using ColdWatch.Application.Weather.Dtos;
 using ColdWatch.Application.Weather.Services;
+using FluentAssertions;
 
 namespace ColdWatch.UnitTests.Weather;
 
@@ -22,7 +23,7 @@ public class WeatherRulesTests
     {
         var point = new WeatherPoint(Now, temperature, humidity);
 
-        Assert.Equal(expected, WeatherRules.IsBelievable(point));
+        WeatherRules.IsBelievable(point).Should().Be(expected);
     }
 
     [Theory]
@@ -36,17 +37,13 @@ public class WeatherRulesTests
         int limitHours,
         bool expected)
     {
-        Assert.Equal(
-            expected,
-            WeatherRules.IsStale(
-                Now.AddHours(-ageHours),
-                Now,
-                limitHours));
+        WeatherRules.IsStale(Now.AddHours(-ageHours), Now, limitHours)
+            .Should().Be(expected);
     }
 
     [Fact]
     public void Never_fetched_is_stale()
     {
-        Assert.True(WeatherRules.IsStale(null, Now, 2));
+        WeatherRules.IsStale(null, Now, 2).Should().BeTrue();
     }
 }

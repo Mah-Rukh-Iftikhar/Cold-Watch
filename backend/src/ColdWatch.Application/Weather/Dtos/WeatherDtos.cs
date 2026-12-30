@@ -26,9 +26,9 @@ public sealed record IngestionSummary(
 
 public sealed record LocationWeatherResponse(
     int LocationId,
-    DateTime? LastSuccessfulFetchAt,
+    DateTime? LastFetchedAt,
     bool IsStale,
     bool IsForecastStale,
     string? Notice,
-    WeatherReading? Current,
+    WeatherReading? LatestObservation,
     IReadOnlyList<WeatherReading> Forecast);

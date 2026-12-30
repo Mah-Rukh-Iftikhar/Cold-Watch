@@ -24,7 +24,8 @@ public sealed class WeatherRepository : IWeatherRepository
         const string sql = """
             SELECT l.id, l.name, l.latitude, l.longitude
             FROM location l
-            WHERE EXISTS (
+            WHERE l.is_active = TRUE
+              AND EXISTS (
                 SELECT 1
                 FROM storage_room r
                 WHERE r.location_id = l.id
@@ -61,7 +62,7 @@ public sealed class WeatherRepository : IWeatherRepository
     {
         const string fetchSql = """
             INSERT INTO weather_fetch
-                (location_id, fetched_at, succeeded)
+                (location_id, fetched_at, success)
             VALUES
                 (@locationId, @fetchedAt, TRUE);
             """;
@@ -69,7 +70,7 @@ public sealed class WeatherRepository : IWeatherRepository
         const string readingSql = """
             INSERT INTO weather_reading
                 (location_id, kind, applies_at, fetched_at,
-                 temperature_c, humidity)
+                 temperature_c, humidity_pct)
             VALUES
                 (@LocationId, @Kind, @AppliesAt, @FetchedAt,
                  @TemperatureC, @Humidity)
@@ -120,7 +121,7 @@ public sealed class WeatherRepository : IWeatherRepository
     {
         const string sql = """
             INSERT INTO weather_fetch
-                (location_id, fetched_at, succeeded, error_message)
+                (location_id, fetched_at, success, error)
             VALUES
                 (@locationId, @fetchedAt, FALSE, @error);
             """;
@@ -145,7 +146,7 @@ public sealed class WeatherRepository : IWeatherRepository
                 """
                 SELECT MAX(fetched_at)
                 FROM weather_fetch
-                WHERE location_id = @locationId AND succeeded;
+                WHERE location_id = @locationId AND success;
                 """,
                 new { locationId },
                 cancellationToken: ct));
@@ -157,7 +158,7 @@ public sealed class WeatherRepository : IWeatherRepository
     {
         const string sql = """
             SELECT id, location_id, kind, applies_at, fetched_at,
-                   temperature_c, humidity
+                   temperature_c, humidity_pct AS humidity
             FROM weather_reading
             WHERE location_id = @locationId
               AND fetched_at = (
