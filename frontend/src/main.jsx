@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider, ProtectedRoute, useAuth } from './context/AuthContext';
@@ -163,6 +163,14 @@ function Login() {
 function Layout() {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'));
 
   const links = [
     ['/', '▦', 'Dashboard'],
@@ -214,6 +222,9 @@ function Layout() {
           </div>
           <button type="button" className="signout-btn" onClick={logout}>Sign out</button>
         </div>
+        <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label="Toggle color theme">
+          {theme === 'dark' ? '☀ Light mode' : '☾ Dark mode'}
+        </button>
       </nav>
 
       <div className="main-area">
