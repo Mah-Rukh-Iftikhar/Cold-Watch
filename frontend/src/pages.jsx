@@ -4,6 +4,5 @@ const Page = ({ kicker, title, text, icon }) => <>
   {/* TODO: replace this placeholder with the real screen */}
   <div className="empty">This screen is added in a later branch.</div>
 </>;
-export const Dashboard = () => <Page kicker="FACILITY OVERVIEW" title="Dashboard" text="Outdoor weather risks, rooms and stock at a glance." icon="🧊" />;
 export const Alerts = () => <Page kicker="MONITORING" title="Live alerts" text="Review outdoor weather warnings and record your response." icon="⛈️" />;
 export const Admin = () => <Page kicker="ADMINISTRATION" title="Admin" text="Manage alert rules and users." icon="⚙️" />;
