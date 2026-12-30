@@ -3,7 +3,7 @@ import { api, list } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLoad, State, Table, Form, Banner } from '../ui';
 
-export const get = (url, params) => api.get(url, { params }).then(r => r.data);
+export const get = (url, params, signal) => api.get(url, { params, signal }).then(r => r.data);
 export const Hero = ({ title, text, icon }) => <header className="hero"><div><h1>{title}</h1><p>{text}</p></div><span aria-hidden="true">{icon}</span></header>;
 
 // One table with Add, Edit and Delete (Admin only)
