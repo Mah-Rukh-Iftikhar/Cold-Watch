@@ -49,7 +49,7 @@ input, select {
 /* App Shell & ColdWatch Dark Sidebar */
 .shell { @apply min-h-screen md:flex bg-[#10272f]; }
 .sidebar {
-  @apply flex flex-col gap-1 p-4 md:w-60 shrink-0 bg-[#08171c] border-b md:border-b-0 md:border-r border-white/10;
+  @apply flex flex-col gap-1 p-4 md:w-72 shrink-0 bg-[#08171c] border-b md:border-b-0 md:border-r border-white/10;
 }
 .sidebar-top { @apply flex items-center justify-between gap-2 mb-2 md:mb-6 px-1; }
 .mobile-menu-btn { @apply md:hidden bg-white/10 text-[#ece3d1] hover:bg-white/20 px-3 py-1.5 text-xs rounded-lg; }
@@ -104,13 +104,23 @@ input, select {
 
 /* Dashboard Reference Grid */
 .dash-row { @apply grid gap-5 xl:grid-cols-[1.55fr_1fr] items-stretch; }
-.dash-card { @apply rounded-2xl bg-[#f4efe4] text-[#0d2229] border border-[#dfd5c1] shadow-sm p-5 flex flex-col; }
+.dash-card { @apply min-w-0 rounded-2xl bg-[#f4efe4] text-[#0d2229] border border-[#dfd5c1] shadow-sm p-5 flex flex-col; }
 
 /* Vertical Pill Bar Chart */
 .vchart-head { @apply flex flex-wrap items-start justify-between gap-3 mb-5; }
 .chart-big-num { @apply text-3xl font-bold text-[#0d2229] mt-0.5; }
-.vchart-body { @apply flex-1 flex items-end justify-around gap-4 min-h-[190px] pt-4 pb-2 border-b border-[#dfd5c1]; }
-.vbar-col { @apply flex flex-col items-center gap-2 flex-1 max-w-[110px]; }
+.vchart-wrap { @apply relative flex items-center gap-2 flex-1 min-w-0; }
+.vchart-body {
+  @apply flex-1 flex items-end justify-start gap-4 min-h-[190px] pt-4 pb-2 border-b border-[#dfd5c1] overflow-x-auto scroll-smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.vchart-body::-webkit-scrollbar { display: none; }
+.vchart-nav {
+  @apply h-8 w-8 shrink-0 rounded-full border border-[#dfd5c1] bg-[#ece3d1] text-[#0d2229] text-lg leading-none flex items-center justify-center hover:bg-[#dfd5c1] transition-colors;
+}
+[data-theme="light"] .vchart-nav { @apply border-[#e2e8f0] bg-[#f8fafc] text-[#334155] hover:bg-[#e2e8f0]; }
+.vbar-col { @apply flex flex-col items-center gap-2 shrink-0 basis-[calc((100%-4rem)/5)] min-w-[96px]; }
 .vbar-track { @apply relative w-full h-36 flex items-end justify-center gap-2; }
 .vbar-pill {
   @apply w-5 sm:w-6 rounded-full transition-all duration-300;

@@ -32,8 +32,36 @@ const db = {
     alert(2, 'Warning', 'Outdoor forecast is close to the room cooling rating', 'Forecast', 43, false)
   ],
   'alert-rules': [
-    { id: 1, name: 'HEAT_W', threshold: -3, severity: 'Warning', isActive: true },
-    { id: 2, name: 'HEAT_C', threshold: 0, severity: 'Critical', isActive: true }
+    {
+      ruleId: 1,
+      code: 'HEAT_W',
+      ruleName: 'Heat warning',
+      version: 1,
+      condition: 'Heat',
+      metric: 'Temperature',
+      operator: 'GreaterThanOrEqual',
+      thresholdMargin: -3,
+      sustainedHours: 1,
+      horizonHours: 24,
+      evaluationSource: 'Both',
+      severity: 'Warning',
+      isActive: true
+    },
+    {
+      ruleId: 2,
+      code: 'HEAT_C',
+      ruleName: 'Heat critical',
+      version: 1,
+      condition: 'Heat',
+      metric: 'Temperature',
+      operator: 'GreaterThanOrEqual',
+      thresholdMargin: 0,
+      sustainedHours: 1,
+      horizonHours: 24,
+      evaluationSource: 'Both',
+      severity: 'Critical',
+      isActive: true
+    }
   ],
   users: [
     { id: 1, username: 'admin', role: 'Admin' },
@@ -154,13 +182,15 @@ export async function mock(c) {
   const rows = a === 'requirements' || a === 'movements' ? null : db[a];
   if (!rows) return fail(404, `Mock route /${a} is added in a later branch.`);
   if (a === 'rooms' && (c.method === 'post' || c.method === 'put') && !(body.capacity > 0)) return fail(422, 'Capacity must be greater than zero.');
-  if (c.method === 'post') { const { password, ...safe } = body; rows.push({ ...safe, id: newId() }); }
-  if (c.method === 'put') Object.assign(rows.find(x => x.id === id), body);
+  const key = a === 'alert-rules' ? 'ruleId' : 'id';
+  if (c.method === 'post') { const { password, ...safe } = body; rows.push({ ...safe, [key]: newId() }); }
+  if (c.method === 'put') Object.assign(rows.find(x => x[key] === id), body);
   if (c.method === 'delete') {
     if (a === 'locations' && db.rooms.some(r => r.locationId === id && !r.isDeleted)) return fail(409, 'Delete the rooms in this location first.');
     if (a === 'rooms' && db.movements.some(m => m.roomId === id)) return fail(409, 'This room has stock history and cannot be deleted.');
     if (a === 'products' && db.movements.some(m => m.productId === id)) return fail(409, 'This product has stock history and cannot be deleted.');
-    rows.find(x => x.id === id).isDeleted = true;
+    rows.find(x => x[key] === id).isDeleted = true;
   }
-  return ok(rows.filter(x => !x.isDeleted));
+  const visible = rows.filter(x => !x.isDeleted && (a !== 'alert-rules' || q.includeInactive === true || q.includeInactive === 'true' || x.isActive));
+  return ok(visible);
 }

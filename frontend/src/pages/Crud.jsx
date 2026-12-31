@@ -17,9 +17,9 @@ export const Hero = ({ title, text, kicker, actions }) => (
 );
 
 // One table card with Add, Edit and Delete (Admin only)
-export function Crud({ title, path, cols, fields, names = {}, extra, onChange, canEdit = true, canDelete = true, render = {} }) {
+export function Crud({ title, path, idKey = 'id', listParams, normalize, cols, fields, names = {}, extra, onChange, canEdit = true, canDelete = true, render = {} }) {
   const isAdmin = useAuth().user.role === 'Admin';
-  const s = useLoad(signal => get(path, undefined, signal), [path]);
+  const s = useLoad(signal => get(path, listParams, signal), [path]);
   const [edit, setEdit] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -34,7 +34,7 @@ export function Crud({ title, path, cols, fields, names = {}, extra, onChange, c
   const remove = async row => {
     if (!window.confirm(`Delete ${row.name}? It will be hidden and its history is kept.`)) return;
     try {
-      await api.delete(`${path}/${row.id}`);
+      await api.delete(`${path}/${row[idKey]}`);
       changed(`${row.name} removed.`);
     } catch (e) {
       setError(e.message);
@@ -73,7 +73,7 @@ export function Crud({ title, path, cols, fields, names = {}, extra, onChange, c
             render={render}
             emptyText={`No ${title.toLowerCase()} added yet.`}
             actions={shown => {
-              const row = list(d).find(x => x.id === shown.id);
+              const row = list(d).find(x => x[idKey] === shown[idKey]);
               return (
                 <>
                   {isAdmin && canEdit && <button type="button" className="btn-secondary btn-sm" onClick={() => setEdit(row)}>Edit</button>}
@@ -88,12 +88,13 @@ export function Crud({ title, path, cols, fields, names = {}, extra, onChange, c
 
       {edit && (
         <Form
-          title={`${edit.id ? 'Edit' : 'Add'} ${title.replace(/s$/, '').toLowerCase()}`}
+          title={`${edit[idKey] ? 'Edit' : 'Add'} ${title.replace(/s$/, '').toLowerCase()}`}
           fields={fields}
           initial={edit}
           onClose={() => setEdit(null)}
           onSave={async v => {
-            await (edit.id ? api.put(`${path}/${edit.id}`, v) : api.post(path, v));
+            const payload = normalize ? normalize(v, edit) : v;
+            await (edit[idKey] ? api.put(`${path}/${edit[idKey]}`, payload) : api.post(path, payload));
             changed(`${title.replace(/s$/, '')} saved.`);
           }}
         />
