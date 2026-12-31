@@ -64,44 +64,47 @@ public sealed class WeatherRepository : IWeatherRepository
             INSERT INTO weather_fetch
                 (location_id, fetched_at, success)
             VALUES
-                (@locationId, @fetchedAt, TRUE);
+                (@locationId, @fetchedAt, TRUE)
+            RETURNING id;
             """;
 
         const string readingSql = """
             INSERT INTO weather_reading
-                (location_id, kind, applies_at, fetched_at,
+                (location_id, weather_fetch_id, kind, applies_at, fetched_at,
                  temperature_c, humidity_pct)
             VALUES
-                (@LocationId, @Kind, @AppliesAt, @FetchedAt,
+                (@LocationId, @WeatherFetchId, @Kind, @AppliesAt, @FetchedAt,
                  @TemperatureC, @Humidity)
             ON CONFLICT (location_id, kind, applies_at, fetched_at)
             DO NOTHING;
             """;
-
-        var rows = weather.Forecast
-            .Select(p => ToRow(
-                locationId,
-                WeatherReadingKind.Forecast,
-                p,
-                fetchedAt))
-            .Prepend(ToRow(
-                locationId,
-                WeatherReadingKind.Observation,
-                weather.Current,
-                fetchedAt))
-            .ToList();
 
         using var db = (DbConnection)
             await _factory.CreateOpenConnectionAsync(ct);
 
         await using var tx = await db.BeginTransactionAsync(ct);
 
-        await db.ExecuteAsync(
+        var weatherFetchId = await db.QuerySingleAsync<long>(
             new CommandDefinition(
                 fetchSql,
                 new { locationId, fetchedAt },
                 tx,
                 cancellationToken: ct));
+
+        var rows = weather.Forecast
+            .Select(p => ToRow(
+                locationId,
+                weatherFetchId,
+                WeatherReadingKind.Forecast,
+                p,
+                fetchedAt))
+            .Prepend(ToRow(
+                locationId,
+                weatherFetchId,
+                WeatherReadingKind.Observation,
+                weather.Current,
+                fetchedAt))
+            .ToList();
 
         await db.ExecuteAsync(
             new CommandDefinition(
@@ -182,6 +185,7 @@ public sealed class WeatherRepository : IWeatherRepository
 
     private static object ToRow(
         int locationId,
+        long weatherFetchId,
         WeatherReadingKind kind,
         WeatherPoint point,
         DateTime fetchedAt)
@@ -189,6 +193,7 @@ public sealed class WeatherRepository : IWeatherRepository
         return new
         {
             LocationId = locationId,
+            WeatherFetchId = weatherFetchId,
             Kind = kind.ToString(),
             point.AppliesAt,
             FetchedAt = fetchedAt,

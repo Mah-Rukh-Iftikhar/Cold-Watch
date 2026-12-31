@@ -41,7 +41,7 @@ public sealed class AlertsController(
         await alerts.EnsureCanSeeAsync(id, Scope(), ct);
 
         await lifecycle.AcknowledgeAlertAsync(
-            checked((int)id),
+            id,
             userId,
             request.Note?.Trim(),
             ct);
@@ -69,7 +69,7 @@ public sealed class AlertsController(
         }
 
         await lifecycle.ResolveAlertAsync(
-            checked((int)id),
+            id,
             userId,
             request.OverrideReason,
             ct);
