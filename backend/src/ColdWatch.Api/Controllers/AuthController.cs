@@ -6,18 +6,16 @@ using Microsoft.AspNetCore.Mvc;
 namespace ColdWatch.Api.Controllers;
 
 [ApiController]
-[Route("api/v1/users")]
-[Authorize(Roles = "Admin")] // permission matrix: only Admin manages users
-public sealed class UsersController(UserService users) : ControllerBase
+[Route("api/v1/auth")]
+public sealed class AuthController(AuthService auth) : ControllerBase
 {
-    [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct) =>
-        Ok(await users.ListAsync(ct));
-
-    [HttpPost]
-    public async Task<IActionResult> Create(CreateUserRequest request, CancellationToken ct)
+    [AllowAnonymous]
+    [HttpPost("login")]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct)
     {
-        var created = await users.CreateAsync(request, ct);
-        return StatusCode(StatusCodes.Status201Created, created);
+        var response = await auth.LoginAsync(request, ct);
+        return response is null ? Unauthorized() : Ok(response);
     }
 }

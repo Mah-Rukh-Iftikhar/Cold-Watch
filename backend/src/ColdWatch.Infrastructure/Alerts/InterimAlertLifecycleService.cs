@@ -73,13 +73,15 @@ public sealed class InterimAlertLifecycleService(IUnitOfWork uow, IClock clock)
                 new CommandDefinition("""
                     SELECT a.state, ar.condition, ar.threshold_margin,
                            rr.ambient_min_c, rr.ambient_max_c,
-                           w.temperature_c AS latest_temperature_c
+                           rr.min_humidity, rr.max_humidity,
+                           w.temperature_c AS latest_temperature_c,
+                           w.humidity_pct AS latest_humidity_pct
                     FROM alert a
                     JOIN alert_rule ar ON ar.id = a.rule_id
                     JOIN storage_room r ON r.id = a.room_id
                     LEFT JOIN room_requirement rr ON rr.id = a.room_requirement_id
                     LEFT JOIN LATERAL (
-                        SELECT temperature_c
+                        SELECT temperature_c, humidity_pct
                         FROM weather_reading
                         WHERE location_id = r.location_id
                           AND kind = 'Observation'
@@ -105,7 +107,10 @@ public sealed class InterimAlertLifecycleService(IUnitOfWork uow, IClock clock)
                     row.ThresholdMargin,
                     row.AmbientMinC,
                     row.AmbientMaxC,
-                    row.LatestTemperatureC))
+                    row.LatestTemperatureC,
+                    row.MinHumidity,
+                    row.MaxHumidity,
+                    row.LatestHumidityPct))
             {
                 throw new DomainRuleViolationException(
                     "The latest reading is still out of range. A Regional Manager can resolve it with an override reason.");
@@ -185,6 +190,9 @@ public sealed class InterimAlertLifecycleService(IUnitOfWork uow, IClock clock)
         public decimal ThresholdMargin { get; set; }
         public decimal? AmbientMinC { get; set; }
         public decimal? AmbientMaxC { get; set; }
+        public decimal? MinHumidity { get; set; }
+        public decimal? MaxHumidity { get; set; }
         public decimal? LatestTemperatureC { get; set; }
+        public decimal? LatestHumidityPct { get; set; }
     }
 }

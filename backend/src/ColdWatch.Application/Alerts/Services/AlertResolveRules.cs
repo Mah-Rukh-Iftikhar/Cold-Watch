@@ -8,18 +8,24 @@ public static class AlertResolveRules
         decimal thresholdMargin,
         decimal? ambientMinC,
         decimal? ambientMaxC,
-        decimal? latestTemperatureC)
+        decimal? latestTemperatureC,
+        decimal? minHumidity = null,
+        decimal? maxHumidity = null,
+        decimal? latestHumidityPct = null)
     {
-        if (latestTemperatureC is null)
-            return false; // no reading: let the human decide
-
         return condition switch
         {
-            "Heat" when ambientMaxC is not null =>
+            "Heat" when ambientMaxC is not null && latestTemperatureC is not null =>
                 latestTemperatureC >= ambientMaxC - thresholdMargin,
 
-            "Cold" when ambientMinC is not null =>
+            "Cold" when ambientMinC is not null && latestTemperatureC is not null =>
                 latestTemperatureC <= ambientMinC + thresholdMargin,
+
+            "HumidHigh" when maxHumidity is not null && latestHumidityPct is not null =>
+                latestHumidityPct >= maxHumidity - thresholdMargin,
+
+            "HumidLow" when minHumidity is not null && latestHumidityPct is not null =>
+                latestHumidityPct <= minHumidity + thresholdMargin,
 
             _ => false
         };
