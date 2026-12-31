@@ -41,7 +41,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_MOCK: ${VITE_MOCK:-true}
+        VITE_MOCK: ${VITE_MOCK:-false}
         VITE_API_URL: ${VITE_API_URL:-http://localhost:5057}
     container_name: coldwatch-ui
     restart: unless-stopped

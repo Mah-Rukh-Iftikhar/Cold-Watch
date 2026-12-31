@@ -92,7 +92,7 @@ export const Table = ({ rows, cols, actions, onRow, render = {}, emptyText = 'No
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.id ?? i} className={onRow ? 'clickable' : ''} onClick={() => onRow?.(r)}>
+            <tr key={r.id ?? r.ruleId ?? i} className={onRow ? 'clickable' : ''} onClick={() => onRow?.(r)}>
               {cols.map(c => <td key={c}>{render[c] ? render[c](r[c], r) : show(r[c])}</td>)}
               {actions && (
                 <td onClick={e => e.stopPropagation()}>
@@ -123,6 +123,7 @@ export function Form({ title, fields, initial = {}, submitLabel = 'Save', onSave
     fields.forEach(([n, t]) => {
       if (t === 'number' || (n.endsWith('Id') && v[n] !== '' && !Number.isNaN(+v[n]))) v[n] = +v[n];
       if (n === 'isActive') v[n] = v[n] === 'true';
+      if ((n === 'metric' || n === 'operator') && v[n] === '') v[n] = null;
     });
     try { await onSave(v); onClose?.(); } catch (x) { setError(x.message); setBusy(false); }
   }
@@ -139,7 +140,7 @@ export function Form({ title, fields, initial = {}, submitLabel = 'Save', onSave
             <label key={n}>
               {label(n)}
               {Array.isArray(t) ? (
-                <select name={n} defaultValue={initial[n] !== undefined ? String(initial[n]) : undefined} autoFocus={idx === 0} required>
+                <select name={n} defaultValue={initial[n] !== undefined && initial[n] !== null ? String(initial[n]) : ''} autoFocus={idx === 0} required={n !== 'metric' && n !== 'operator'}>
                   {t.map(o => { const [v, l] = [].concat(o); return <option key={v} value={v}>{l ?? v}</option>; })}
                 </select>
               ) : (

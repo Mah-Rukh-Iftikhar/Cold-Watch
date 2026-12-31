@@ -7,7 +7,7 @@ export function Admin() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const rulesSummary = useLoad(signal => get('/alert-rules', undefined, signal));
+  const rulesSummary = useLoad(signal => get('/alert-rules', { includeInactive: true }, signal));
   const usersSummary = useLoad(signal => get('/users', undefined, signal));
 
   const rules = list(rulesSummary.data);
@@ -17,9 +17,9 @@ export function Admin() {
 
   const toggle = async (rule, reload) => {
     try {
-      await api.put(`/alert-rules/${rule.id}`, { ...rule, isActive: !rule.isActive });
+      await api.put(`/alert-rules/${rule.ruleId}`, { ...rule, isActive: !rule.isActive });
       setError('');
-      setNotice(`${rule.name} turned ${!rule.isActive ? 'on' : 'off'}.`);
+      setNotice(`${rule.ruleName} turned ${!rule.isActive ? 'on' : 'off'}.`);
       reload();
       rulesSummary.reload();
     } catch (e) {
@@ -91,15 +91,36 @@ export function Admin() {
         <Crud
           title="Alert rules"
           path="/alert-rules"
+          idKey="ruleId"
+          listParams={{ includeInactive: true }}
           onChange={rulesSummary.reload}
           canDelete={false}
-          cols={['name', 'threshold', 'severity', 'isActive']}
+          cols={['code', 'ruleName', 'condition', 'thresholdMargin', 'severity', 'isActive']}
           render={{
-            threshold: v => <span className="range-pill">{v}</span>,
+            thresholdMargin: v => <span className="range-pill">{v}</span>,
             severity: v => <Badge value={v} />,
             isActive: v => <Badge value={v} />
           }}
-          fields={[['name'], ['threshold', 'number'], ['severity', ['Warning', 'Critical']], ['isActive', [['true', 'Active'], ['false', 'Off']]]]}
+          fields={[
+            ['code'],
+            ['ruleName'],
+            ['condition', ['Heat', 'Cold', 'HumidHigh', 'HumidLow', 'StaleData']],
+            ['metric', [['', 'None (StaleData)'], ['Temperature', 'Temperature'], ['Humidity', 'Humidity']]],
+            ['operator', [['', 'None (StaleData)'], ['GreaterThan', '>'], ['GreaterThanOrEqual', '>='], ['LessThan', '<'], ['LessThanOrEqual', '<=']]],
+            ['thresholdMargin', 'number'],
+            ['sustainedHours', 'number'],
+            ['horizonHours', 'number'],
+            ['evaluationSource', ['Forecast', 'Actual', 'Both']],
+            ['severity', ['Warning', 'Critical']],
+            ['isActive', [['true', 'Active'], ['false', 'Off']]]
+          ]}
+          normalize={(v, edit) => ({
+            ...v,
+            code: edit.code || v.code,
+            version: edit.version || 1,
+            metric: v.condition === 'StaleData' ? null : v.metric,
+            operator: v.condition === 'StaleData' ? null : v.operator
+          })}
           extra={(r, reload) => (
             <button
               type="button"
