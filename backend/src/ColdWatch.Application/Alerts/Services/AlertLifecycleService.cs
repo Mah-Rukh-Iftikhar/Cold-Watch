@@ -12,17 +12,26 @@ public class AlertLifecycleService : IAlertLifecycleService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
     private readonly IAlertEventRepository? _eventRepository;
+    private readonly IAlertRuleRepository? _ruleRepository;
+    private readonly IWeatherReadingRepository? _weatherReadingRepository;
+    private readonly IRoomRequirementRepository? _roomRequirementRepository;
 
     public AlertLifecycleService(
         IAlertRepository alertRepository,
         IUnitOfWork unitOfWork,
         IClock clock,
-        IAlertEventRepository? eventRepository = null)
+        IAlertEventRepository? eventRepository = null,
+        IAlertRuleRepository? ruleRepository = null,
+        IWeatherReadingRepository? weatherReadingRepository = null,
+        IRoomRequirementRepository? roomRequirementRepository = null)
     {
         _alertRepository = alertRepository;
         _unitOfWork = unitOfWork;
         _clock = clock;
         _eventRepository = eventRepository;
+        _ruleRepository = ruleRepository;
+        _weatherReadingRepository = weatherReadingRepository;
+        _roomRequirementRepository = roomRequirementRepository;
     }
 
     public async Task AcknowledgeAlertAsync(
@@ -99,7 +108,12 @@ public class AlertLifecycleService : IAlertLifecycleService
             throw new DomainRuleViolationException(
                 "Alert is already resolved.");
 
+        var isOverride = !string.IsNullOrWhiteSpace(overrideReason);
+        if (!isOverride)
+            await EnsureReadingNotStillOutOfRangeAsync(alert, ct);
+
         var now = _clock.UtcNow;
+        var reason = isOverride ? overrideReason!.Trim() : "ManuallyResolved";
 
         await _unitOfWork.BeginTransactionAsync(ct);
 
@@ -107,7 +121,7 @@ public class AlertLifecycleService : IAlertLifecycleService
         {
             alert.State = AlertState.Resolved;
             alert.ResolvedAt = now;
-            alert.ResolutionReason = overrideReason;
+            alert.ResolutionReason = reason;
 
             await _alertRepository.UpdateAsync(alert, ct);
 
@@ -120,7 +134,7 @@ public class AlertLifecycleService : IAlertLifecycleService
                     OccurredAt = now,
                     ActorUserId = userId,
                     Payload = System.Text.Json.JsonSerializer.Serialize(
-                        new { reason = overrideReason })
+                        new { reason })
                 }, ct);
             }
 
@@ -130,6 +144,51 @@ public class AlertLifecycleService : IAlertLifecycleService
         {
             await _unitOfWork.RollbackAsync(ct);
             throw;
+        }
+    }
+
+    private async Task EnsureReadingNotStillOutOfRangeAsync(Alert alert, CancellationToken ct)
+    {
+        if (_ruleRepository is null || _weatherReadingRepository is null || alert.WeatherReadingId is null)
+            return;
+
+        var rule = await _ruleRepository.GetByIdAsync(alert.RuleId, ct);
+        var reading = await _weatherReadingRepository.GetByIdAsync(alert.WeatherReadingId.Value, ct);
+        if (rule is null || reading is null)
+            return;
+
+        var requirements = _roomRequirementRepository is null
+            ? []
+            : await _roomRequirementRepository.GetCurrentByLocationAsync(reading.LocationId, ct);
+
+        var req = requirements.FirstOrDefault(r => r.RoomId == alert.RoomId);
+        if (req is null)
+            return;
+
+        var latest = (await _weatherReadingRepository.GetByLocationSinceAsync(
+                reading.LocationId,
+                _clock.UtcNow.AddHours(-24),
+                ct))
+            .Where(r => r.Kind == WeatherReadingKind.Observation)
+            .OrderByDescending(r => r.AppliesAt)
+            .ThenByDescending(r => r.FetchedAt)
+            .FirstOrDefault();
+
+        if (latest is null)
+            return;
+
+        if (AlertResolveRules.IsStillOutOfRange(
+                rule.Condition.ToString(),
+                rule.ThresholdMargin,
+                req.AmbientMinC,
+                req.AmbientMaxC,
+                latest.TemperatureC,
+                req.MinHumidity,
+                req.MaxHumidity,
+                latest.Humidity))
+        {
+            throw new DomainRuleViolationException(
+                "The latest reading is still out of range. A Regional Manager can resolve it with an override reason.");
         }
     }
 }
