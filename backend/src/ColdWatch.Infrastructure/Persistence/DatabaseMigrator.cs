@@ -17,6 +17,7 @@ public static class DatabaseMigrator
             .WithScriptsEmbeddedInAssembly(
                 Assembly.GetExecutingAssembly(),
                 scriptName => scriptName.Contains(".Persistence.Migrations.", StringComparison.Ordinal))
+            .WithVariablesDisabled()
             .WithTransaction()
             .LogToConsole()
             .Build();
