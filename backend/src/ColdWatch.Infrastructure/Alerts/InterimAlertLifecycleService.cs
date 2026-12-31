@@ -15,7 +15,7 @@ public sealed class InterimAlertLifecycleService(IUnitOfWork uow, IClock clock)
     : IAlertLifecycleService
 {
     public async Task AcknowledgeAlertAsync(
-        int alertId,
+        long alertId,
         int userId,
         string? note,
         CancellationToken ct = default)
@@ -60,7 +60,7 @@ public sealed class InterimAlertLifecycleService(IUnitOfWork uow, IClock clock)
     }
 
     public async Task ResolveAlertAsync(
-        int alertId,
+        long alertId,
         int userId,
         string? overrideReason,
         CancellationToken ct = default)
@@ -145,7 +145,7 @@ public sealed class InterimAlertLifecycleService(IUnitOfWork uow, IClock clock)
     }
 
     // FOR UPDATE locks the row so two people clicking at the same moment cannot both change it.
-    private async Task<string> LockAndGetStateAsync(int alertId, CancellationToken ct) =>
+    private async Task<string> LockAndGetStateAsync(long alertId, CancellationToken ct) =>
         await uow.Connection.QuerySingleOrDefaultAsync<string>(
             new CommandDefinition(
                 "SELECT state FROM alert WHERE id = @alertId FOR UPDATE;",
@@ -163,7 +163,7 @@ public sealed class InterimAlertLifecycleService(IUnitOfWork uow, IClock clock)
                 cancellationToken: ct));
 
     private Task AddEventAsync(
-        int alertId,
+        long alertId,
         string type,
         int userId,
         DateTime now,
