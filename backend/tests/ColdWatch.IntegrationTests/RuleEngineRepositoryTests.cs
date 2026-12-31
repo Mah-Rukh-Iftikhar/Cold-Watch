@@ -19,7 +19,8 @@ public sealed class RuleEngineRepositoryTests
     [Fact]
     public async Task AlertRule_WeatherReading_And_RoomRequirement_Repositories_ExecuteCleanlyAgainstPostgres()
     {
-        var ruleRepo = new AlertRuleRepository(_fixture.ConnectionFactory);
+        await using var uow = new DapperUnitOfWork(_fixture.ConnectionFactory);
+        var ruleRepo = new AlertRuleRepository(_fixture.ConnectionFactory, uow);
         var rules = await ruleRepo.GetActiveRulesAsync();
         rules.Should().NotBeEmpty();
 
@@ -33,7 +34,6 @@ public sealed class RuleEngineRepositoryTests
         var reqRepo = new RoomRequirementRepository(_fixture.ConnectionFactory);
         (await reqRepo.GetCurrentByLocationAsync(-1)).Should().BeEmpty();
 
-        await using var uow = new DapperUnitOfWork(_fixture.ConnectionFactory);
         var alertRepo = new AlertRepository(_fixture.ConnectionFactory, uow);
         (await alertRepo.GetByIdAsync(-1)).Should().BeNull();
         (await alertRepo.GetActiveByIdentityAsync(-1, -1, WeatherReadingKind.Observation)).Should().BeNull();
