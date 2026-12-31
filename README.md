@@ -103,7 +103,7 @@ git add . && git commit -m "feat: <short description>" && git push -u origin HEA
 
 ```text
 .
-├── backend/            # .NET 8 4-layer clean architecture solution (ColdWatch.sln)
+├── backend/            # .NET 8 four layer clean architecture solution (ColdWatch.sln)
 ├── frontend/           # React + Vite + Tailwind web application
 ├── docs/               # Specifications, work division, folder structure & diagrams
 ├── docker-compose.yml  # Full stack: PostgreSQL 16, .NET 8 API and React UI

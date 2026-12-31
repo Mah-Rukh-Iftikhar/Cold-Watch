@@ -5,7 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-ARG VITE_MOCK=true
+ARG VITE_MOCK=false
 ARG VITE_API_URL=http://localhost:5057
 ENV VITE_MOCK=$VITE_MOCK
 ENV VITE_API_URL=$VITE_API_URL
